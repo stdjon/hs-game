@@ -5,6 +5,7 @@ module Runtime (startRuntime) where
 import Runtime.Effect
 import SDL.Events
 import SDL.Font
+import SDL.Gamepad
 import SDL.Init
 import SDL.Render
 import SDL.Video
@@ -16,11 +17,13 @@ import Effectful.State.Static.Local (runState)
 --
 
 runInitialEffects ::
-    Eff [IOE, CreateRuntimeE, EventsE, FontE, InitE, RenderE, VideoE] a -> IO a
+    Eff [IOE, CreateRuntimeE, EventsE, FontE, GamepadE, InitE, RenderE, VideoE] a ->
+    IO a
 runInitialEffects =
     runEff
         . runInitE
         . runFontE
+        . runGamepadE
         . runEventsE
         . runRenderE
         . runVideoE

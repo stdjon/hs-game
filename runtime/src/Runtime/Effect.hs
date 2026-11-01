@@ -7,6 +7,7 @@
 
 module Runtime.Effect where
 
+import Runtime.Events
 import Runtime.Types
 import SDL.Events
 import SDL.Render
@@ -68,7 +69,7 @@ createRuntime' = do
                 rtWindow = win,
                 rtRenderer = rnd,
                 rtEvents = evt,
-                rtCount = 0
+                rtShouldQuit = False
             }
 
 destroyRuntime' ::
@@ -85,10 +86,7 @@ updateRuntime' ::
     (IOE :> es, EventsE :> es, State Runtime :> es, VideoE :> es) =>
     Eff es Bool
 updateRuntime' = do
-    rt <- get
-    k <- gets rtCount
-    liftIO $ do
-        putStrLn $ "updateRuntime " <> show k
-        threadDelay 1000000
-    put $ rt {rtCount = k + 1}
-    return $ k < 3
+    handleEvents
+    liftIO $ threadDelay 100000
+    shouldQuit <- gets rtShouldQuit
+    return $ not shouldQuit

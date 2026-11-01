@@ -8,5 +8,5 @@ data Runtime = Runtime {
     rtWindow :: Window,
     rtRenderer :: Renderer,
     rtEvents :: EventHolder,
-    rtCount :: Int
+    rtShouldQuit :: Bool
 }
