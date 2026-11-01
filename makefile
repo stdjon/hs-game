@@ -1,4 +1,4 @@
-.PHONY: all clean edit editor run runtime
+.PHONY: all clean edit editor format run runtime tags
 
 EDITOR_MAIN:=editor/main.rkt
 
@@ -19,3 +19,11 @@ runtime:
 
 run: runtime
 	cabal v2-run runtime
+
+format:
+	fourmolu -i libraries runtime
+
+tags:
+	fast-tags --nomerge -R .
+	ctags -a --language-force=scheme -R editor
+
