@@ -14,8 +14,8 @@ module SDL.Gfx.Primitives (
 ) where
 
 import qualified SDL.Raw.Gfx.Primitives as Raw
+import SDL.Render
 import SDL.Utils
-import SDL.Video
 
 import Control.Loop (forLoop)
 import Data.Bits ((.<<.))

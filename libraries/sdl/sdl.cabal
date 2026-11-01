@@ -29,6 +29,7 @@ library
         SDL.Raw.Font,
         SDL.Raw.Gfx.Primitives,
         SDL.Raw.Image,
+        SDL.Render,
         SDL.Timer,
         SDL.Video,
     other-modules:

@@ -8,7 +8,7 @@
 module SDL.Image where
 
 import qualified SDL.Raw.Image as Raw
-import SDL.Video (Renderer (..), Surface (..), Texture (..))
+import SDL.Render (Renderer (..), Surface (..), Texture (..))
 
 import Effectful
 import Effectful.Dispatch.Dynamic

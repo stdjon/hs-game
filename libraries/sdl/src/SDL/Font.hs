@@ -8,8 +8,8 @@
 module SDL.Font where
 
 import qualified SDL.Raw.Font as Raw
+import SDL.Render
 import SDL.Utils
-import SDL.Video
 
 import Control.Monad (when)
 import Data.Word (Word8)
