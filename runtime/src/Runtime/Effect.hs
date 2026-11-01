@@ -30,9 +30,13 @@ runCreateRuntimeE = interpret $ \env -> \case
 --
 
 data RuntimeE :: Effect where
+    DestroyRuntime :: RuntimeE m ()
     ActRuntime :: RuntimeE m ()
 
 type instance DispatchOf RuntimeE = Dynamic
+
+destroyRuntime :: (RuntimeE :> es) => Eff es ()
+destroyRuntime = send DestroyRuntime
 
 actRuntime :: (RuntimeE :> es) => Eff es ()
 actRuntime = send ActRuntime
@@ -40,6 +44,7 @@ actRuntime = send ActRuntime
 runRuntimeE ::
     (IOE :> es, Reader Runtime :> es) => Eff (RuntimeE : es) a -> Eff es a
 runRuntimeE = interpret $ \env -> \case
+    DestroyRuntime -> localSeqUnlift env $ const destroyRuntime'
     ActRuntime -> localSeqUnlift env $ const actRuntime'
 
 --
@@ -47,6 +52,12 @@ runRuntimeE = interpret $ \env -> \case
 createRuntime' :: Eff es Runtime
 createRuntime' =
     return $ Runtime "1" "2"
+
+destroyRuntime' :: (IOE :> es, Reader Runtime :> es) => Eff es ()
+destroyRuntime' = do
+    rt <- ask
+    liftIO $ putStrLn $ "destroying runtime…" <> show (rtString1 rt) <> show (rtString2 rt)
+    return ()
 
 actRuntime' :: (IOE :> es, Reader Runtime :> es) => Eff es ()
 actRuntime' = do

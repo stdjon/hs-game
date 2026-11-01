@@ -10,4 +10,6 @@ import Effectful.Reader.Static (runReader)
 startRuntime :: IO ()
 startRuntime = runEff $ runCreateRuntimeE $ do
     rt <- createRuntime
-    runReader rt $ runRuntimeE actRuntime
+    runReader rt $ runRuntimeE $ do
+        actRuntime
+        destroyRuntime
