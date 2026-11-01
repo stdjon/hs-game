@@ -54,9 +54,15 @@ extra-doc-files:    CHANGELOG.md
 common warnings
     ghc-options: -Wall
 
+common depends
+    build-depends:
+        effectful >= 2.6.1.0 && < 2.8,
+        effectful-core >= 2.7.1 && < 2.8,
+        effectful-th >= 1.0.0.4 && < 1.0.1,
+
 library
     -- Import common warning flags.
-    import:           warnings
+    import: depends, warnings
 
     -- Modules exported by the library.
     exposed-modules:  Runtime
@@ -68,7 +74,8 @@ library
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
-    build-depends:    base ^>=4.20.2.0
+    build-depends:
+        base ^>=4.20.2.0,
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -78,7 +85,7 @@ library
 
 executable runtime
     -- Import common warning flags.
-    import:           warnings
+    import: warnings
 
     -- .hs or .lhs file containing the Main module.
     main-is:          Main.hs
@@ -129,6 +136,6 @@ test-suite runtime-test
     -- Test dependencies.
     build-depends:
         base ^>=4.20.2.0,
-        runtime
+        runtime,
 
     ld-options: -mconsole
