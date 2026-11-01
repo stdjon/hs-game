@@ -16,7 +16,7 @@ import Control.Concurrent (threadDelay)
 import Control.Monad (forM)
 import Effectful
 import Effectful.Dispatch.Dynamic
-import Effectful.Reader.Static
+import Effectful.State.Static.Local
 
 --
 
@@ -49,7 +49,7 @@ updateRuntime :: (RuntimeE :> es) => Eff es Bool
 updateRuntime = send UpdateRuntime
 
 runRuntimeE ::
-    (IOE :> es, EventsE :> es, Reader Runtime :> es, RenderE :> es, VideoE :> es) =>
+    (IOE :> es, EventsE :> es, RenderE :> es, State Runtime :> es, VideoE :> es) =>
     Eff (RuntimeE : es) a -> Eff es a
 runRuntimeE = interpret $ \env -> \case
     DestroyRuntime -> localSeqUnlift env $ const destroyRuntime'
@@ -72,21 +72,23 @@ createRuntime' = do
             }
 
 destroyRuntime' ::
-    (IOE :> es, EventsE :> es, Reader Runtime :> es, RenderE :> es, VideoE :> es) =>
+    (IOE :> es, EventsE :> es, RenderE :> es, State Runtime :> es, VideoE :> es) =>
     Eff es ()
 destroyRuntime' = do
-    rt <- ask
+    rt <- get
     liftIO $ putStrLn $ "destroying runtime…"
     destroyEventHolder $ rtEvents rt
     destroyRenderer $ rtRenderer rt
     destroyWindow $ rtWindow rt
 
 updateRuntime' ::
-    (IOE :> es, EventsE :> es, Reader Runtime :> es, VideoE :> es) =>
+    (IOE :> es, EventsE :> es, State Runtime :> es, VideoE :> es) =>
     Eff es Bool
 updateRuntime' = do
-    k <- asks rtCount
+    rt <- get
+    k <- gets rtCount
     liftIO $ do
         putStrLn $ "updateRuntime " <> show k
         threadDelay 1000000
-    return False
+    put $ rt { rtCount = k + 1 }
+    return $ k < 3

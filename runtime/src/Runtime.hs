@@ -9,7 +9,7 @@ import SDL.Video
 
 import Control.Monad (forM_, when)
 import Effectful
-import Effectful.Reader.Static (runReader)
+import Effectful.State.Static.Local (runState)
 
 --
 
@@ -29,7 +29,7 @@ startRuntime =
     runInitialEffects $ do
         mRT <- createRuntime
         forM_ mRT $ \rt -> do
-            runReader rt $ runRuntimeE $ do
+            runState rt $ runRuntimeE $ do
                 update
                 destroyRuntime
   where
