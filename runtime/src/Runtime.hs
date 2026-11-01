@@ -7,7 +7,7 @@ import SDL.Events
 import SDL.Render
 import SDL.Video
 
-import Control.Monad (forM_)
+import Control.Monad (forM_, when)
 import Effectful
 import Effectful.Reader.Static (runReader)
 
@@ -22,11 +22,16 @@ runInitialEffects =
         . runVideoE
         . runCreateRuntimeE
 
+--
+
 startRuntime :: IO ()
 startRuntime =
     runInitialEffects $ do
         mRT <- createRuntime
         forM_ mRT $ \rt -> do
             runReader rt $ runRuntimeE $ do
-                actRuntime
+                update
                 destroyRuntime
+  where
+    update =
+        updateRuntime >>= flip when update

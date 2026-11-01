@@ -38,22 +38,22 @@ runCreateRuntimeE = interpret $ \env -> \case
 
 data RuntimeE :: Effect where
     DestroyRuntime :: RuntimeE m ()
-    ActRuntime :: RuntimeE m ()
+    UpdateRuntime :: RuntimeE m Bool
 
 type instance DispatchOf RuntimeE = Dynamic
 
 destroyRuntime :: (RuntimeE :> es) => Eff es ()
 destroyRuntime = send DestroyRuntime
 
-actRuntime :: (RuntimeE :> es) => Eff es ()
-actRuntime = send ActRuntime
+updateRuntime :: (RuntimeE :> es) => Eff es Bool
+updateRuntime = send UpdateRuntime
 
 runRuntimeE ::
     (IOE :> es, EventsE :> es, Reader Runtime :> es, RenderE :> es, VideoE :> es) =>
     Eff (RuntimeE : es) a -> Eff es a
 runRuntimeE = interpret $ \env -> \case
     DestroyRuntime -> localSeqUnlift env $ const destroyRuntime'
-    ActRuntime -> localSeqUnlift env $ const actRuntime'
+    UpdateRuntime -> localSeqUnlift env $ const updateRuntime'
 
 --
 
@@ -67,7 +67,8 @@ createRuntime' = do
             Runtime {
                 rtWindow = win,
                 rtRenderer = rnd,
-                rtEvents = evt
+                rtEvents = evt,
+                rtCount = 0
             }
 
 destroyRuntime' ::
@@ -80,11 +81,12 @@ destroyRuntime' = do
     destroyRenderer $ rtRenderer rt
     destroyWindow $ rtWindow rt
 
-actRuntime' ::
+updateRuntime' ::
     (IOE :> es, EventsE :> es, Reader Runtime :> es, VideoE :> es) =>
-    Eff es ()
-actRuntime' = do
-    -- rt <- ask
+    Eff es Bool
+updateRuntime' = do
+    k <- asks rtCount
     liftIO $ do
-        putStrLn $ "actRuntime'"
+        putStrLn $ "updateRuntime " <> show k
         threadDelay 1000000
+    return False

@@ -7,5 +7,6 @@ import SDL.Video
 data Runtime = Runtime {
     rtWindow :: Window,
     rtRenderer :: Renderer,
-    rtEvents :: EventHolder
+    rtEvents :: EventHolder,
+    rtCount :: Int
 }
