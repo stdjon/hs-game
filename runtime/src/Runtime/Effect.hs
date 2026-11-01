@@ -90,5 +90,5 @@ updateRuntime' = do
     liftIO $ do
         putStrLn $ "updateRuntime " <> show k
         threadDelay 1000000
-    put $ rt { rtCount = k + 1 }
+    put $ rt {rtCount = k + 1}
     return $ k < 3
