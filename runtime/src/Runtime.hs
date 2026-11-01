@@ -1,15 +1,32 @@
+{-# LANGUAGE DataKinds #-}
+
 module Runtime (startRuntime) where
 
 import Runtime.Effect
+import SDL.Events
+import SDL.Render
+import SDL.Video
 
+import Control.Monad (forM_)
 import Effectful
 import Effectful.Reader.Static (runReader)
 
 --
 
+runInitialEffects ::
+    Eff [CreateRuntimeE, VideoE, RenderE, EventsE, IOE] a -> IO a
+runInitialEffects =
+    runEff
+        . runEventsE
+        . runRenderE
+        . runVideoE
+        . runCreateRuntimeE
+
 startRuntime :: IO ()
-startRuntime = runEff $ runCreateRuntimeE $ do
-    rt <- createRuntime
-    runReader rt $ runRuntimeE $ do
-        actRuntime
-        destroyRuntime
+startRuntime =
+    runInitialEffects $ do
+        mRT <- createRuntime
+        forM_ mRT $ \rt -> do
+            runReader rt $ runRuntimeE $ do
+                actRuntime
+                destroyRuntime

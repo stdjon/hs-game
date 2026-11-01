@@ -78,6 +78,8 @@ library
     -- Other library packages from which modules are imported.
     build-depends:
         base ^>=4.20.2.0,
+        nuklear,
+        sdl,
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -101,9 +103,7 @@ executable runtime
     -- Other library packages from which modules are imported.
     build-depends:
         base ^>=4.20.2.0,
-        nuklear,
         runtime,
-        sdl,
 
     -- Directories containing source files.
     hs-source-dirs:   app
