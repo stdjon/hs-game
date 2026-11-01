@@ -1,0 +1,67 @@
+cabal-version:      3.0
+name:               sdl
+version:            0.0.0.1
+-- synopsis:
+-- description:
+license:            BSD-3-Clause
+license-file:       LICENSE
+author:             ""
+maintainer:         ""
+-- copyright:
+category:           Game
+build-type:         Simple
+extra-doc-files:    CHANGELOG.md
+-- extra-source-files:
+
+common warnings
+    ghc-options: -Wall
+
+library
+    import:           warnings
+    exposed-modules:
+        SDL.Audio,
+        SDL.Events,
+        SDL.Font,
+        SDL.Gamepad,
+        SDL.Gfx.Primitives,
+        SDL.Image,
+        SDL.Init,
+        SDL.Raw.Font,
+        SDL.Raw.Gfx.Primitives,
+        SDL.Raw.Image,
+        SDL.Timer,
+        SDL.Video,
+    other-modules:
+        SDL.Utils,
+    -- other-extensions:
+    -- TODO: remove unliftio/unliftio-core
+    build-depends:
+        base ^>=4.20.2.0,
+        effectful >= 2.6.1.0 && < 2.8,
+        effectful-core >= 2.7.1 && < 2.8,
+        effectful-th >= 1.0.0.4 && < 1.0.1,
+        linear >= 1.23.3 && < 1.24,
+        loop >= 0.3.0 && < 0.4,
+        sdl3-bindgen-sys >= 0.0.1.0 && < 0.1,
+        unliftio >= 0.2.25.1 && < 0.3,
+        unliftio-core >= 0.2.1.0 && < 0.3,
+        vector >= 0.13.2.0 && < 0.14,
+    pkgconfig-depends:
+        sdl3-image,
+        sdl3-ttf,
+    c-sources:
+        cbits/SDL3_framerate.c,
+        cbits/SDL3_gfxPrimitives.c,
+        cbits/SDL3_imageFilter.c,
+        cbits/SDL3_rotozoom.c,
+        cbits/ttfhelper.c
+    include-dirs: include
+    includes:
+        SDL3_framerate.h,
+        SDL3_gfxPrimitives.h,
+        SDL3_gfxPrimitives_font.h,
+        SDL3_imageFilter.h,
+        SDL3_rotozoom.h,
+        ttfhelper.h,
+    hs-source-dirs:   src
+    default-language: Haskell2010
