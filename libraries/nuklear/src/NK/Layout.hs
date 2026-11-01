@@ -41,37 +41,38 @@ pattern NK_WINDOW_SCALE_LEFT = PanelFlags 512
 pattern NK_WINDOW_NO_INPUT :: PanelFlags
 pattern NK_WINDOW_NO_INPUT = PanelFlags 1024
 
-begin :: (MonadIO m) => Context -> String -> V4 Float -> PanelFlags -> m Bool
-begin (Context ptr _) title (V4 x y w h) (PanelFlags flags) =
+nkBegin ::
+    (MonadIO m) => NkContext -> String -> V4 Float -> PanelFlags -> m Bool
+nkBegin (NkContext ptr _) title (V4 x y w h) (PanelFlags flags) =
     liftIO $ withCString title $ \cstr ->
         let nkRect = Raw.NkRect x y w h
         in alloca $ \prect -> do
             poke prect nkRect
             Raw.nkBegin ptr cstr prect (fromIntegral flags)
 
-end :: (MonadIO m) => Context -> m ()
-end (Context ptr _) = liftIO $ Raw.nkEnd ptr
+nkEnd :: (MonadIO m) => NkContext -> m ()
+nkEnd (NkContext ptr _) = liftIO $ Raw.nkEnd ptr
 
-buttonText :: (MonadIO m) => Context -> String -> m Bool
-buttonText (Context ptr _) title =
+nkButtonText :: (MonadIO m) => NkContext -> String -> m Bool
+nkButtonText (NkContext ptr _) title =
     liftIO $ withCStringLen title $ \(cstr, len) ->
         Raw.nkButtonText ptr cstr (fromIntegral len)
 
-textWrap :: (MonadIO m) => Context -> String -> m ()
-textWrap (Context ptr _) str =
+nkTextWrap :: (MonadIO m) => NkContext -> String -> m ()
+nkTextWrap (NkContext ptr _) str =
     liftIO $ withCStringLen str $ \(cstr, len) ->
         Raw.nkTextWrap ptr cstr (fromIntegral len)
 
-layoutRowDynamic :: (MonadIO m) => Context -> Float -> Int -> m ()
-layoutRowDynamic (Context ptr _) height cols =
+nkLayoutRowDynamic :: (MonadIO m) => NkContext -> Float -> Int -> m ()
+nkLayoutRowDynamic (NkContext ptr _) height cols =
     liftIO $
         Raw.nkLayoutRowDynamic
             ptr
             (CFloat height)
             (fromIntegral cols)
 
-layoutRowStatic :: (MonadIO m) => Context -> Float -> Int -> Int -> m ()
-layoutRowStatic (Context ptr _) height itemWidth cols =
+nkLayoutRowStatic :: (MonadIO m) => NkContext -> Float -> Int -> Int -> m ()
+nkLayoutRowStatic (NkContext ptr _) height itemWidth cols =
     liftIO $
         Raw.nkLayoutRowStatic
             ptr

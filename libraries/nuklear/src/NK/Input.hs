@@ -9,110 +9,111 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Int (Int8)
 import Foreign.C.Types (CChar (..))
 
-newtype Buttons = Buttons Int
-newtype Keys = Keys Int
+newtype NkButtons = NkButtons Int
+newtype NkKeys = NkKeys Int
 
-pattern NK_BUTTON_LEFT :: Buttons
-pattern NK_BUTTON_LEFT = Buttons 0
-pattern NK_BUTTON_MIDDLE :: Buttons
-pattern NK_BUTTON_MIDDLE = Buttons 1
-pattern NK_BUTTON_RIGHT :: Buttons
-pattern NK_BUTTON_RIGHT = Buttons 2
-pattern NK_BUTTON_DOUBLE :: Buttons
-pattern NK_BUTTON_DOUBLE = Buttons 3
-pattern NK_BUTTON_X1 :: Buttons
-pattern NK_BUTTON_X1 = Buttons 4
-pattern NK_BUTTON_X2 :: Buttons
-pattern NK_BUTTON_X2 = Buttons 5
-pattern NK_BUTTON_MAX :: Buttons
-pattern NK_BUTTON_MAX = Buttons 6
+pattern NK_BUTTON_LEFT :: NkButtons
+pattern NK_BUTTON_LEFT = NkButtons 0
+pattern NK_BUTTON_MIDDLE :: NkButtons
+pattern NK_BUTTON_MIDDLE = NkButtons 1
+pattern NK_BUTTON_RIGHT :: NkButtons
+pattern NK_BUTTON_RIGHT = NkButtons 2
+pattern NK_BUTTON_DOUBLE :: NkButtons
+pattern NK_BUTTON_DOUBLE = NkButtons 3
+pattern NK_BUTTON_X1 :: NkButtons
+pattern NK_BUTTON_X1 = NkButtons 4
+pattern NK_BUTTON_X2 :: NkButtons
+pattern NK_BUTTON_X2 = NkButtons 5
+pattern NK_BUTTON_MAX :: NkButtons
+pattern NK_BUTTON_MAX = NkButtons 6
 
-pattern NK_KEY_NONE :: Keys
-pattern NK_KEY_NONE = Keys 0
-pattern NK_KEY_SHIFT :: Keys
-pattern NK_KEY_SHIFT = Keys 1
-pattern NK_KEY_CTRL :: Keys
-pattern NK_KEY_CTRL = Keys 2
-pattern NK_KEY_DEL :: Keys
-pattern NK_KEY_DEL = Keys 3
-pattern NK_KEY_ENTER :: Keys
-pattern NK_KEY_ENTER = Keys 4
-pattern NK_KEY_TAB :: Keys
-pattern NK_KEY_TAB = Keys 5
-pattern NK_KEY_BACKSPACE :: Keys
-pattern NK_KEY_BACKSPACE = Keys 6
-pattern NK_KEY_COPY :: Keys
-pattern NK_KEY_COPY = Keys 7
-pattern NK_KEY_CUT :: Keys
-pattern NK_KEY_CUT = Keys 8
-pattern NK_KEY_PASTE :: Keys
-pattern NK_KEY_PASTE = Keys 9
-pattern NK_KEY_UP :: Keys
-pattern NK_KEY_UP = Keys 10
-pattern NK_KEY_DOWN :: Keys
-pattern NK_KEY_DOWN = Keys 11
-pattern NK_KEY_LEFT :: Keys
-pattern NK_KEY_LEFT = Keys 12
-pattern NK_KEY_RIGHT :: Keys
-pattern NK_KEY_RIGHT = Keys 13
-pattern NK_KEY_TEXT_INSERT_MODE :: Keys
-pattern NK_KEY_TEXT_INSERT_MODE = Keys 14
-pattern NK_KEY_TEXT_REPLACE_MODE :: Keys
-pattern NK_KEY_TEXT_REPLACE_MODE = Keys 15
-pattern NK_KEY_TEXT_RESET_MODE :: Keys
-pattern NK_KEY_TEXT_RESET_MODE = Keys 16
-pattern NK_KEY_TEXT_LINE_START :: Keys
-pattern NK_KEY_TEXT_LINE_START = Keys 17
-pattern NK_KEY_TEXT_LINE_END :: Keys
-pattern NK_KEY_TEXT_LINE_END = Keys 18
-pattern NK_KEY_TEXT_START :: Keys
-pattern NK_KEY_TEXT_START = Keys 19
-pattern NK_KEY_TEXT_END :: Keys
-pattern NK_KEY_TEXT_END = Keys 20
-pattern NK_KEY_TEXT_UNDO :: Keys
-pattern NK_KEY_TEXT_UNDO = Keys 21
-pattern NK_KEY_TEXT_REDO :: Keys
-pattern NK_KEY_TEXT_REDO = Keys 22
-pattern NK_KEY_TEXT_SELECT_ALL :: Keys
-pattern NK_KEY_TEXT_SELECT_ALL = Keys 23
-pattern NK_KEY_TEXT_WORD_LEFT :: Keys
-pattern NK_KEY_TEXT_WORD_LEFT = Keys 24
-pattern NK_KEY_TEXT_WORD_RIGHT :: Keys
-pattern NK_KEY_TEXT_WORD_RIGHT = Keys 25
-pattern NK_KEY_SCROLL_START :: Keys
-pattern NK_KEY_SCROLL_START = Keys 26
-pattern NK_KEY_SCROLL_END :: Keys
-pattern NK_KEY_SCROLL_END = Keys 27
-pattern NK_KEY_SCROLL_DOWN :: Keys
-pattern NK_KEY_SCROLL_DOWN = Keys 28
-pattern NK_KEY_SCROLL_UP :: Keys
-pattern NK_KEY_SCROLL_UP = Keys 29
-pattern NK_KEY_MAX :: Keys
-pattern NK_KEY_MAX = Keys 30
+pattern NK_KEY_NONE :: NkKeys
+pattern NK_KEY_NONE = NkKeys 0
+pattern NK_KEY_SHIFT :: NkKeys
+pattern NK_KEY_SHIFT = NkKeys 1
+pattern NK_KEY_CTRL :: NkKeys
+pattern NK_KEY_CTRL = NkKeys 2
+pattern NK_KEY_DEL :: NkKeys
+pattern NK_KEY_DEL = NkKeys 3
+pattern NK_KEY_ENTER :: NkKeys
+pattern NK_KEY_ENTER = NkKeys 4
+pattern NK_KEY_TAB :: NkKeys
+pattern NK_KEY_TAB = NkKeys 5
+pattern NK_KEY_BACKSPACE :: NkKeys
+pattern NK_KEY_BACKSPACE = NkKeys 6
+pattern NK_KEY_COPY :: NkKeys
+pattern NK_KEY_COPY = NkKeys 7
+pattern NK_KEY_CUT :: NkKeys
+pattern NK_KEY_CUT = NkKeys 8
+pattern NK_KEY_PASTE :: NkKeys
+pattern NK_KEY_PASTE = NkKeys 9
+pattern NK_KEY_UP :: NkKeys
+pattern NK_KEY_UP = NkKeys 10
+pattern NK_KEY_DOWN :: NkKeys
+pattern NK_KEY_DOWN = NkKeys 11
+pattern NK_KEY_LEFT :: NkKeys
+pattern NK_KEY_LEFT = NkKeys 12
+pattern NK_KEY_RIGHT :: NkKeys
+pattern NK_KEY_RIGHT = NkKeys 13
+pattern NK_KEY_TEXT_INSERT_MODE :: NkKeys
+pattern NK_KEY_TEXT_INSERT_MODE = NkKeys 14
+pattern NK_KEY_TEXT_REPLACE_MODE :: NkKeys
+pattern NK_KEY_TEXT_REPLACE_MODE = NkKeys 15
+pattern NK_KEY_TEXT_RESET_MODE :: NkKeys
+pattern NK_KEY_TEXT_RESET_MODE = NkKeys 16
+pattern NK_KEY_TEXT_LINE_START :: NkKeys
+pattern NK_KEY_TEXT_LINE_START = NkKeys 17
+pattern NK_KEY_TEXT_LINE_END :: NkKeys
+pattern NK_KEY_TEXT_LINE_END = NkKeys 18
+pattern NK_KEY_TEXT_START :: NkKeys
+pattern NK_KEY_TEXT_START = NkKeys 19
+pattern NK_KEY_TEXT_END :: NkKeys
+pattern NK_KEY_TEXT_END = NkKeys 20
+pattern NK_KEY_TEXT_UNDO :: NkKeys
+pattern NK_KEY_TEXT_UNDO = NkKeys 21
+pattern NK_KEY_TEXT_REDO :: NkKeys
+pattern NK_KEY_TEXT_REDO = NkKeys 22
+pattern NK_KEY_TEXT_SELECT_ALL :: NkKeys
+pattern NK_KEY_TEXT_SELECT_ALL = NkKeys 23
+pattern NK_KEY_TEXT_WORD_LEFT :: NkKeys
+pattern NK_KEY_TEXT_WORD_LEFT = NkKeys 24
+pattern NK_KEY_TEXT_WORD_RIGHT :: NkKeys
+pattern NK_KEY_TEXT_WORD_RIGHT = NkKeys 25
+pattern NK_KEY_SCROLL_START :: NkKeys
+pattern NK_KEY_SCROLL_START = NkKeys 26
+pattern NK_KEY_SCROLL_END :: NkKeys
+pattern NK_KEY_SCROLL_END = NkKeys 27
+pattern NK_KEY_SCROLL_DOWN :: NkKeys
+pattern NK_KEY_SCROLL_DOWN = NkKeys 28
+pattern NK_KEY_SCROLL_UP :: NkKeys
+pattern NK_KEY_SCROLL_UP = NkKeys 29
+pattern NK_KEY_MAX :: NkKeys
+pattern NK_KEY_MAX = NkKeys 30
 
-inputBegin :: (MonadIO m) => Context -> m ()
-inputBegin (Context ptr _) = liftIO $ Raw.nkInputBegin ptr
+nkInputBegin :: (MonadIO m) => NkContext -> m ()
+nkInputBegin (NkContext ptr _) = liftIO $ Raw.nkInputBegin ptr
 
-inputEnd :: (MonadIO m) => Context -> m ()
-inputEnd (Context ptr _) = liftIO $ Raw.nkInputEnd ptr
+nkInputEnd :: (MonadIO m) => NkContext -> m ()
+nkInputEnd (NkContext ptr _) = liftIO $ Raw.nkInputEnd ptr
 
-inputKey :: (MonadIO m) => Context -> Keys -> Bool -> m ()
-inputKey (Context ptr _) (Keys enum) down =
+nkInputKey :: (MonadIO m) => NkContext -> NkKeys -> Bool -> m ()
+nkInputKey (NkContext ptr _) (NkKeys enum) down =
     liftIO $ Raw.nkInputKey ptr (fromIntegral enum) down
 
-inputKeyMomentary :: (MonadIO m) => Context -> Keys -> m ()
-inputKeyMomentary ctx enum = do
-    inputKey ctx enum True
-    inputKey ctx enum False
+nkInputKeyMomentary :: (MonadIO m) => NkContext -> NkKeys -> m ()
+nkInputKeyMomentary ctx enum = do
+    nkInputKey ctx enum True
+    nkInputKey ctx enum False
 
-inputChar :: (MonadIO m) => Context -> Int8 -> m ()
-inputChar (Context ptr _) char = liftIO $ Raw.nkInputChar ptr (CChar char)
+nkInputChar :: (MonadIO m) => NkContext -> Int8 -> m ()
+nkInputChar (NkContext ptr _) char = liftIO $ Raw.nkInputChar ptr (CChar char)
 
-inputMotion :: (MonadIO m) => Context -> Int -> Int -> m ()
-inputMotion (Context ptr _) x y =
+nkInputMotion :: (MonadIO m) => NkContext -> Int -> Int -> m ()
+nkInputMotion (NkContext ptr _) x y =
     liftIO $ Raw.nkInputMotion ptr (fromIntegral x) (fromIntegral y)
 
-inputButton :: (MonadIO m) => Context -> Buttons -> Int -> Int -> Bool -> m ()
-inputButton (Context ptr _) (Buttons b) x y down =
+nkInputButton ::
+    (MonadIO m) => NkContext -> NkButtons -> Int -> Int -> Bool -> m ()
+nkInputButton (NkContext ptr _) (NkButtons b) x y down =
     liftIO $
         Raw.nkInputButton ptr (fromIntegral b) (fromIntegral x) (fromIntegral y) down

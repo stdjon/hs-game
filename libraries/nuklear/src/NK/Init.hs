@@ -61,20 +61,20 @@ pattern NK_COMMAND_IMAGE = 17
 pattern NK_COMMAND_CUSTOM :: CUInt
 pattern NK_COMMAND_CUSTOM = 18
 
-type DrawCB = Command -> IO ()
-type WidthCB = Int -> Float -> CString -> Int -> IO Float
+type NkDrawCB = NkCommand -> IO ()
+type NkWidthCB = Int -> Float -> CString -> Int -> IO Float
 
-data Context = Context (Ptr Raw.NkContext) (FunPtr Raw.NkDrawCB)
-data UserFont = UserFont (Ptr Raw.NkUserFont) (FunPtr Raw.NkWidthCB)
+data NkContext = NkContext (Ptr Raw.NkContext) (FunPtr Raw.NkDrawCB)
+data NkUserFont = NkUserFont (Ptr Raw.NkUserFont) (FunPtr Raw.NkWidthCB)
 
-data Command
-    = CommandLine {
+data NkCommand
+    = NkCommandLine {
         clThickness :: Word16,
         clBegin :: Raw.NkVec2i,
         clEnd :: Raw.NkVec2i,
         clColour :: Word32
     }
-    | CommandRect {
+    | NkCommandRect {
         crRounding :: Word16,
         crThickness :: Word16,
         crX :: Int16,
@@ -83,7 +83,7 @@ data Command
         crH :: Word16,
         crColour :: Word32
     }
-    | CommandRectFilled {
+    | NkCommandRectFilled {
         crfRounding :: Word16,
         crfX :: Int16,
         crfY :: Int16,
@@ -91,8 +91,8 @@ data Command
         crfH :: Word16,
         crfColour :: Word32
     }
-    | CommandText {
-        ctUserFont :: UserFont,
+    | NkCommandText {
+        ctUserFont :: NkUserFont,
         ctBackground :: Word32,
         ctForeground :: Word32,
         ctX :: Int16,
@@ -104,38 +104,41 @@ data Command
         ctString :: String
     }
 
-createUserFont :: (MonadIO m) => Int -> Float -> WidthCB -> m UserFont
-createUserFont id' height widthCB = liftIO $ do
+nkCreateUserFont :: (MonadIO m) => Int -> Float -> NkWidthCB -> m NkUserFont
+nkCreateUserFont id' height widthCB = liftIO $ do
     rawCB <- Raw.makeNkWidthCB widthCB
     ptr <- Raw.nkAllocUserFont (fromIntegral id') (CFloat height) rawCB
-    return $ UserFont ptr rawCB
+    return $ NkUserFont ptr rawCB
 
-destroyUserFont :: (MonadIO m) => UserFont -> m ()
-destroyUserFont (UserFont ptr funPtr) = liftIO $ do
-    freeHaskellFunPtr funPtr
+nkDestroyUserFont :: (MonadIO m) => NkUserFont -> m ()
+nkDestroyUserFont (NkUserFont ptr funPtr) = liftIO $ do
     Raw.nkFreeUserFont ptr
+    freeHaskellFunPtr funPtr
 
-createContextDefault :: (MonadIO m) => Maybe UserFont -> DrawCB -> m Context
-createContextDefault mFont drawCB = liftIO $ do
+nkCreateContextDefault ::
+    (MonadIO m) => Maybe NkUserFont -> NkDrawCB -> m NkContext
+nkCreateContextDefault mFont drawCB = liftIO $ do
     let fptr = case mFont of
-            Just (UserFont f _) -> f
+            Just (NkUserFont f _) -> f
             Nothing -> nullPtr
     ptr <- Raw.nkAllocContext (ConstPtr fptr)
     funPtr <- Raw.makeNkDrawCB $ drawDispatch_ drawCB
-    return $ Context ptr funPtr
+    return $ NkContext ptr funPtr
 
-destroyContext :: (MonadIO m) => Context -> m ()
-destroyContext (Context ptr funPtr) = liftIO $ do
+nkDestroyContext :: (MonadIO m) => NkContext -> m ()
+nkDestroyContext (NkContext ptr funPtr) = liftIO $ do
     Raw.nkFreeContext ptr
     freeHaskellFunPtr funPtr
 
-foreach :: (MonadIO m) => Context -> m ()
-foreach (Context ptr funPtr) = liftIO $ Raw.nkForeach ptr funPtr
+nkForeach :: (MonadIO m) => NkContext -> m ()
+nkForeach (NkContext ptr funPtr) = liftIO $ Raw.nkForeach ptr funPtr
 
-clear :: (MonadIO m) => Context -> m ()
-clear (Context ptr _) = liftIO $ Raw.nkClear ptr
+nkClear :: (MonadIO m) => NkContext -> m ()
+nkClear (NkContext ptr _) = liftIO $ Raw.nkClear ptr
 
-drawDispatch_ :: (Command -> IO ()) -> Ptr Raw.NkCommandHdr -> IO ()
+--
+
+drawDispatch_ :: (NkCommand -> IO ()) -> Ptr Raw.NkCommandHdr -> IO ()
 drawDispatch_ drawCB cmdHdr = do
     q <- peek cmdHdr
     let (Raw.NkCommandHdr v _ _) = q
@@ -153,9 +156,9 @@ drawDispatch_ drawCB cmdHdr = do
             drawCB cmdText
         _ -> putStrLn $ "Unimplemented draw command = " <> show v
 
-makeCommandRect_ :: Raw.NkCommandRect -> Command
+makeCommandRect_ :: Raw.NkCommandRect -> NkCommand
 makeCommandRect_ cmd =
-    CommandRect {
+    NkCommandRect {
         crRounding = Raw.nkcrRounding cmd,
         crThickness = Raw.nkcrThickness cmd,
         crX = Raw.nkcrX cmd,
@@ -165,9 +168,9 @@ makeCommandRect_ cmd =
         crColour = Raw.nkcrColour cmd
     }
 
-makeCommandRectFilled_ :: Raw.NkCommandRectFilled -> Command
+makeCommandRectFilled_ :: Raw.NkCommandRectFilled -> NkCommand
 makeCommandRectFilled_ cmd =
-    CommandRectFilled {
+    NkCommandRectFilled {
         crfRounding = Raw.nkcrfRounding cmd,
         crfX = Raw.nkcrfX cmd,
         crfY = Raw.nkcrfY cmd,
@@ -176,13 +179,13 @@ makeCommandRectFilled_ cmd =
         crfColour = Raw.nkcrfColour cmd
     }
 
-makeCommandText_ :: Raw.NkCommandText -> IO Command
+makeCommandText_ :: Raw.NkCommandText -> IO NkCommand
 makeCommandText_ cmd = do
     let (CFloat hgt) = Raw.nkctHeight cmd
     cstr <- peekCString $ castPtr $ Raw.nkctString cmd
     return
-        CommandText {
-            ctUserFont = UserFont (Raw.nkctUserFont cmd) nullFunPtr,
+        NkCommandText {
+            ctUserFont = NkUserFont (Raw.nkctUserFont cmd) nullFunPtr,
             ctBackground = Raw.nkctBackground cmd,
             ctForeground = Raw.nkctForeground cmd,
             ctX = Raw.nkctX cmd,
