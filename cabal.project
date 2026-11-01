@@ -1,4 +1,5 @@
 packages:
+    libraries/nuklear/nuklear.cabal
     libraries/sdl/sdl.cabal
     runtime/runtime.cabal
 optimization: 2
