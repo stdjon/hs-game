@@ -1,5 +1,6 @@
 cabal.project.local
 dist-newstyle
 tags
+*_stub.h
 *.dep
 *.zo

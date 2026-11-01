@@ -35,6 +35,7 @@ library
         linear >= 1.23.3 && < 1.24,
     c-sources:
         cbits/nuklearhelper.c,
+    ghc-options: -stubdir stubs
     include-dirs: include
     includes:
         nuklear.h,
