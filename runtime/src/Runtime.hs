@@ -4,6 +4,8 @@ module Runtime (startRuntime) where
 
 import Runtime.Effect
 import SDL.Events
+import SDL.Font
+import SDL.Init
 import SDL.Render
 import SDL.Video
 
@@ -14,24 +16,28 @@ import Effectful.State.Static.Local (runState)
 --
 
 runInitialEffects ::
-    Eff [CreateRuntimeE, VideoE, RenderE, EventsE, IOE] a -> IO a
+    Eff [IOE, CreateRuntimeE, EventsE, FontE, InitE, RenderE, VideoE] a -> IO a
 runInitialEffects =
     runEff
+        . runInitE
+        . runFontE
         . runEventsE
         . runRenderE
         . runVideoE
         . runCreateRuntimeE
+        . inject
 
 --
 
 startRuntime :: IO ()
 startRuntime =
     runInitialEffects $ do
-        mRT <- createRuntime
-        forM_ mRT $ \rt -> do
-            runState rt $ runRuntimeE $ do
-                update
-                destroyRuntime
+        withSDL3_ $ withFont_ $ do
+            mRT <- createRuntime
+            forM_ mRT $ \rt -> do
+                runState rt $ runRuntimeE $ do
+                    update
+                    destroyRuntime
   where
     update =
         updateRuntime >>= flip when update
