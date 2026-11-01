@@ -46,7 +46,7 @@ void Help_nk_free_context(struct nk_context *ctx) {
     }
 }
 
-bool Help_nk_begin(struct nk_context *ctx,
+nk_bool Help_nk_begin(struct nk_context *ctx,
     const char *title, struct nk_rect *bounds, nk_flags flags) {
     struct nk_rect tmp;
     memcpy(&tmp, bounds, sizeof(tmp));
