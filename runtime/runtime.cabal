@@ -92,7 +92,9 @@ executable runtime
     -- Other library packages from which modules are imported.
     build-depends:
         base ^>=4.20.2.0,
-        runtime
+        nuklear,
+        runtime,
+        sdl,
 
     -- Directories containing source files.
     hs-source-dirs:   app
