@@ -11,22 +11,28 @@ import qualified SDL.Raw.Font as Raw
 import SDL.Utils
 import SDL.Video
 
+import Control.Monad (when)
 import Data.Word (Word8)
 import Effectful
 import Effectful.Dispatch.Dynamic
+import Effectful.Exception
 import Foreign.C.String (CString, withCString, withCStringLen)
 import Foreign.Marshal.Array (allocaArray)
 import Foreign.Marshal.Utils (with)
 import Foreign.Ptr (Ptr)
 import Foreign.Storable (peek)
 import Linear (V4 (..))
-import UnliftIO.Exception (bracket_)
 
 newtype Font = Font (Ptr Raw.SDL_Font)
 
 --
 
 data FontE :: Effect where
+    InitFont :: FontE m Bool
+    QuitFont :: FontE m ()
+    WithFont :: (Bool -> m a) -> FontE m a
+    WithFont_ :: m a -> FontE m a
+    WasInitFont :: FontE m Int
     OpenFont :: FilePath -> Int -> FontE m Font
     CloseFont :: Font -> FontE m ()
     GetStringSize :: Font -> String -> FontE m (Maybe (Int, Int))
@@ -34,6 +40,21 @@ data FontE :: Effect where
     RenderTextBlended :: Font -> String -> V4 Word8 -> FontE m Surface
 
 type instance DispatchOf FontE = Dynamic
+
+initFont :: (FontE :> es) => Eff es Bool
+initFont = send InitFont
+
+quitFont :: (FontE :> es) => Eff es ()
+quitFont = send QuitFont
+
+withFont :: (FontE :> es) => (Bool -> Eff es a) -> Eff es a
+withFont x = send $ WithFont x
+
+withFont_ :: (FontE :> es) => Eff es a -> Eff es a
+withFont_ x = send $ WithFont_ x
+
+wasInitFont :: (FontE :> es) => Eff es Int
+wasInitFont = send WasInitFont
 
 openFont :: (FontE :> es) => FilePath -> Int -> Eff es Font
 openFont f i = send $ OpenFont f i
@@ -54,6 +75,11 @@ renderTextBlended f s c = send $ RenderTextBlended f s c
 
 runFontE :: (IOE :> es) => Eff (FontE : es) a -> Eff es a
 runFontE = interpret $ \env -> \case
+    InitFont -> localSeqUnlift env $ const initFont'
+    QuitFont -> localSeqUnlift env $ const quitFont'
+    WithFont x -> localSeqUnlift env $ \u -> withFont' (u . x)
+    WithFont_ x -> localSeqUnlift env $ \u -> withFont_' (u x)
+    WasInitFont -> localSeqUnlift env $ const wasInitFont'
     OpenFont f i -> localSeqUnlift env $ const (openFont' f i)
     CloseFont f -> localSeqUnlift env $ const (closeFont' f)
     GetStringSize f s -> localSeqUnlift env $ const (getStringSize' f s)
@@ -62,17 +88,20 @@ runFontE = interpret $ \env -> \case
 
 --
 
-initFont :: (MonadIO m) => m Bool
-initFont = liftIO Raw.initFont
+initFont' :: (IOE :> es) => Eff es Bool
+initFont' = liftIO Raw.initFont
 
-quitFont :: (MonadIO m) => m ()
-quitFont = liftIO Raw.quitFont
+quitFont' :: (IOE :> es) => Eff es ()
+quitFont' = liftIO Raw.quitFont
 
-withFont_ :: (MonadUnliftIO m) => m a -> m a
-withFont_ = bracket_ initFont quitFont
+withFont' :: (IOE :> es) => (Bool -> Eff es a) -> Eff es a
+withFont' = bracket initFont' (`when` quitFont')
 
-wasInitFont :: (MonadIO m) => m Int
-wasInitFont = liftIO $ do fromIntegral <$> Raw.wasInitFont
+withFont_' :: (IOE :> es) => Eff es a -> Eff es a
+withFont_' = bracket_ initFont' quitFont'
+
+wasInitFont' :: (IOE :> es) => Eff es Int
+wasInitFont' = liftIO $ do fromIntegral <$> Raw.wasInitFont
 
 openFont' :: (IOE :> es) => FilePath -> Int -> Eff es Font
 openFont' path size =
