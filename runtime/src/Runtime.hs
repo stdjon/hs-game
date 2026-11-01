@@ -3,13 +3,10 @@
 
 module Runtime (startRuntime) where
 
+import Runtime.Types
+
 import Effectful
 import Effectful.Reader.Static
-
-data Runtime = Runtime {
-    rtString1 :: String,
-    rtString2 :: String
-}
 
 createRuntime :: Eff es Runtime
 createRuntime =
