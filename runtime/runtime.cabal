@@ -69,6 +69,7 @@ library
 
     -- Modules included in this library but not exported.
     other-modules:
+        Runtime.Effect,
         Runtime.Types,
 
     -- LANGUAGE extensions used by modules in this package.
