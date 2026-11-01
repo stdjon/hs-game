@@ -1,14 +1,16 @@
+{-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE TypeOperators #-}
 
 module NK.Init where
 
 import qualified NK.NkLib as Raw
 import qualified NK.Raw as Raw
 
-import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Int (Int16)
 import Data.Word (Word16, Word32)
+import Effectful
 import Foreign.C.ConstPtr (ConstPtr (..))
 import Foreign.C.String (CString, peekCString)
 import Foreign.C.Types (CFloat (..), CUInt)
@@ -104,20 +106,21 @@ data NkCommand
         ctString :: String
     }
 
-nkCreateUserFont :: (MonadIO m) => Int -> Float -> NkWidthCB -> m NkUserFont
-nkCreateUserFont id' height widthCB = liftIO $ do
+nkCreateUserFont' ::
+    (IOE :> es) => Int -> Float -> NkWidthCB -> Eff es NkUserFont
+nkCreateUserFont' id' height widthCB = liftIO $ do
     rawCB <- Raw.makeNkWidthCB widthCB
     ptr <- Raw.nkAllocUserFont (fromIntegral id') (CFloat height) rawCB
     return $ NkUserFont ptr rawCB
 
-nkDestroyUserFont :: (MonadIO m) => NkUserFont -> m ()
-nkDestroyUserFont (NkUserFont ptr funPtr) = liftIO $ do
+nkDestroyUserFont' :: (IOE :> es) => NkUserFont -> Eff es ()
+nkDestroyUserFont' (NkUserFont ptr funPtr) = liftIO $ do
     Raw.nkFreeUserFont ptr
     freeHaskellFunPtr funPtr
 
-nkCreateContextDefault ::
-    (MonadIO m) => Maybe NkUserFont -> NkDrawCB -> m NkContext
-nkCreateContextDefault mFont drawCB = liftIO $ do
+nkCreateContextDefault' ::
+    (IOE :> es) => Maybe NkUserFont -> NkDrawCB -> Eff es NkContext
+nkCreateContextDefault' mFont drawCB = liftIO $ do
     let fptr = case mFont of
             Just (NkUserFont f _) -> f
             Nothing -> nullPtr
@@ -125,16 +128,16 @@ nkCreateContextDefault mFont drawCB = liftIO $ do
     funPtr <- Raw.makeNkDrawCB $ drawDispatch_ drawCB
     return $ NkContext ptr funPtr
 
-nkDestroyContext :: (MonadIO m) => NkContext -> m ()
-nkDestroyContext (NkContext ptr funPtr) = liftIO $ do
+nkDestroyContext' :: (IOE :> es) => NkContext -> Eff es ()
+nkDestroyContext' (NkContext ptr funPtr) = liftIO $ do
     Raw.nkFreeContext ptr
     freeHaskellFunPtr funPtr
 
-nkForeach :: (MonadIO m) => NkContext -> m ()
-nkForeach (NkContext ptr funPtr) = liftIO $ Raw.nkForeach ptr funPtr
+nkForeach' :: (IOE :> es) => NkContext -> Eff es ()
+nkForeach' (NkContext ptr funPtr) = liftIO $ Raw.nkForeach ptr funPtr
 
-nkClear :: (MonadIO m) => NkContext -> m ()
-nkClear (NkContext ptr _) = liftIO $ Raw.nkClear ptr
+nkClear' :: (IOE :> es) => NkContext -> Eff es ()
+nkClear' (NkContext ptr _) = liftIO $ Raw.nkClear ptr
 
 --
 

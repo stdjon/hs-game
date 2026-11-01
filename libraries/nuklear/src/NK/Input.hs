@@ -1,12 +1,14 @@
+{-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE TypeOperators #-}
 
 module NK.Input where
 
 import NK.Init
 import qualified NK.Raw as Raw
 
-import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Int (Int8)
+import Effectful
 import Foreign.C.Types (CChar (..))
 
 newtype NkButtons = NkButtons Int
@@ -90,30 +92,30 @@ pattern NK_KEY_SCROLL_UP = NkKeys 29
 pattern NK_KEY_MAX :: NkKeys
 pattern NK_KEY_MAX = NkKeys 30
 
-nkInputBegin :: (MonadIO m) => NkContext -> m ()
-nkInputBegin (NkContext ptr _) = liftIO $ Raw.nkInputBegin ptr
+nkInputBegin' :: (IOE :> es) => NkContext -> Eff es ()
+nkInputBegin' (NkContext ptr _) = liftIO $ Raw.nkInputBegin ptr
 
-nkInputEnd :: (MonadIO m) => NkContext -> m ()
-nkInputEnd (NkContext ptr _) = liftIO $ Raw.nkInputEnd ptr
+nkInputEnd' :: (IOE :> es) => NkContext -> Eff es ()
+nkInputEnd' (NkContext ptr _) = liftIO $ Raw.nkInputEnd ptr
 
-nkInputKey :: (MonadIO m) => NkContext -> NkKeys -> Bool -> m ()
-nkInputKey (NkContext ptr _) (NkKeys enum) down =
+nkInputKey' :: (IOE :> es) => NkContext -> NkKeys -> Bool -> Eff es ()
+nkInputKey' (NkContext ptr _) (NkKeys enum) down =
     liftIO $ Raw.nkInputKey ptr (fromIntegral enum) down
 
-nkInputKeyMomentary :: (MonadIO m) => NkContext -> NkKeys -> m ()
-nkInputKeyMomentary ctx enum = do
-    nkInputKey ctx enum True
-    nkInputKey ctx enum False
+nkInputKeyMomentary' :: (IOE :> es) => NkContext -> NkKeys -> Eff es ()
+nkInputKeyMomentary' ctx enum = do
+    nkInputKey' ctx enum True
+    nkInputKey' ctx enum False
 
-nkInputChar :: (MonadIO m) => NkContext -> Int8 -> m ()
-nkInputChar (NkContext ptr _) char = liftIO $ Raw.nkInputChar ptr (CChar char)
+nkInputChar' :: (IOE :> es) => NkContext -> Int8 -> Eff es ()
+nkInputChar' (NkContext ptr _) char = liftIO $ Raw.nkInputChar ptr (CChar char)
 
-nkInputMotion :: (MonadIO m) => NkContext -> Int -> Int -> m ()
-nkInputMotion (NkContext ptr _) x y =
+nkInputMotion' :: (IOE :> es) => NkContext -> Int -> Int -> Eff es ()
+nkInputMotion' (NkContext ptr _) x y =
     liftIO $ Raw.nkInputMotion ptr (fromIntegral x) (fromIntegral y)
 
-nkInputButton ::
-    (MonadIO m) => NkContext -> NkButtons -> Int -> Int -> Bool -> m ()
-nkInputButton (NkContext ptr _) (NkButtons b) x y down =
+nkInputButton' ::
+    (IOE :> es) => NkContext -> NkButtons -> Int -> Int -> Bool -> Eff es ()
+nkInputButton' (NkContext ptr _) (NkButtons b) x y down =
     liftIO $
         Raw.nkInputButton ptr (fromIntegral b) (fromIntegral x) (fromIntegral y) down

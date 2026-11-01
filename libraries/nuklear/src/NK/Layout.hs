@@ -1,5 +1,7 @@
+{-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE TypeOperators #-}
 
 module NK.Layout where
 
@@ -7,72 +9,73 @@ import NK.Init
 import qualified NK.NkLib ()
 import qualified NK.Raw as Raw
 
-import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Bits (Bits)
+import Effectful
 import Foreign.C.String (withCString, withCStringLen)
 import Foreign.C.Types (CFloat (..))
 import Foreign.Marshal.Alloc (alloca)
 import Foreign.Storable (poke)
 import Linear (V4 (..))
 
-newtype PanelFlags = PanelFlags Int
+newtype NkPanelFlags = NkPanelFlags Int
     deriving (Bits, Eq)
 
-pattern NK_WINDOW_BORDER :: PanelFlags
-pattern NK_WINDOW_BORDER = PanelFlags 1
-pattern NK_WINDOW_MOVABLE :: PanelFlags
-pattern NK_WINDOW_MOVABLE = PanelFlags 2
-pattern NK_WINDOW_SCALABLE :: PanelFlags
-pattern NK_WINDOW_SCALABLE = PanelFlags 4
-pattern NK_WINDOW_CLOSABLE :: PanelFlags
-pattern NK_WINDOW_CLOSABLE = PanelFlags 8
-pattern NK_WINDOW_MINIMIZABLE :: PanelFlags
-pattern NK_WINDOW_MINIMIZABLE = PanelFlags 16
-pattern NK_WINDOW_NO_SCROLLBAR :: PanelFlags
-pattern NK_WINDOW_NO_SCROLLBAR = PanelFlags 32
-pattern NK_WINDOW_TITLE :: PanelFlags
-pattern NK_WINDOW_TITLE = PanelFlags 64
-pattern NK_WINDOW_SCROLL_AUTO_HIDE :: PanelFlags
-pattern NK_WINDOW_SCROLL_AUTO_HIDE = PanelFlags 128
-pattern NK_WINDOW_BACKGROUND :: PanelFlags
-pattern NK_WINDOW_BACKGROUND = PanelFlags 256
-pattern NK_WINDOW_SCALE_LEFT :: PanelFlags
-pattern NK_WINDOW_SCALE_LEFT = PanelFlags 512
-pattern NK_WINDOW_NO_INPUT :: PanelFlags
-pattern NK_WINDOW_NO_INPUT = PanelFlags 1024
+pattern NK_WINDOW_BORDER :: NkPanelFlags
+pattern NK_WINDOW_BORDER = NkPanelFlags 1
+pattern NK_WINDOW_MOVABLE :: NkPanelFlags
+pattern NK_WINDOW_MOVABLE = NkPanelFlags 2
+pattern NK_WINDOW_SCALABLE :: NkPanelFlags
+pattern NK_WINDOW_SCALABLE = NkPanelFlags 4
+pattern NK_WINDOW_CLOSABLE :: NkPanelFlags
+pattern NK_WINDOW_CLOSABLE = NkPanelFlags 8
+pattern NK_WINDOW_MINIMIZABLE :: NkPanelFlags
+pattern NK_WINDOW_MINIMIZABLE = NkPanelFlags 16
+pattern NK_WINDOW_NO_SCROLLBAR :: NkPanelFlags
+pattern NK_WINDOW_NO_SCROLLBAR = NkPanelFlags 32
+pattern NK_WINDOW_TITLE :: NkPanelFlags
+pattern NK_WINDOW_TITLE = NkPanelFlags 64
+pattern NK_WINDOW_SCROLL_AUTO_HIDE :: NkPanelFlags
+pattern NK_WINDOW_SCROLL_AUTO_HIDE = NkPanelFlags 128
+pattern NK_WINDOW_BACKGROUND :: NkPanelFlags
+pattern NK_WINDOW_BACKGROUND = NkPanelFlags 256
+pattern NK_WINDOW_SCALE_LEFT :: NkPanelFlags
+pattern NK_WINDOW_SCALE_LEFT = NkPanelFlags 512
+pattern NK_WINDOW_NO_INPUT :: NkPanelFlags
+pattern NK_WINDOW_NO_INPUT = NkPanelFlags 1024
 
-nkBegin ::
-    (MonadIO m) => NkContext -> String -> V4 Float -> PanelFlags -> m Bool
-nkBegin (NkContext ptr _) title (V4 x y w h) (PanelFlags flags) =
+nkBegin' ::
+    (IOE :> es) => NkContext -> String -> V4 Float -> NkPanelFlags -> Eff es Bool
+nkBegin' (NkContext ptr _) title (V4 x y w h) (NkPanelFlags flags) =
     liftIO $ withCString title $ \cstr ->
         let nkRect = Raw.NkRect x y w h
         in alloca $ \prect -> do
             poke prect nkRect
             Raw.nkBegin ptr cstr prect (fromIntegral flags)
 
-nkEnd :: (MonadIO m) => NkContext -> m ()
-nkEnd (NkContext ptr _) = liftIO $ Raw.nkEnd ptr
+nkEnd' :: (IOE :> es) => NkContext -> Eff es ()
+nkEnd' (NkContext ptr _) = liftIO $ Raw.nkEnd ptr
 
-nkButtonText :: (MonadIO m) => NkContext -> String -> m Bool
-nkButtonText (NkContext ptr _) title =
+nkButtonText' :: (IOE :> es) => NkContext -> String -> Eff es Bool
+nkButtonText' (NkContext ptr _) title =
     liftIO $ withCStringLen title $ \(cstr, len) ->
         Raw.nkButtonText ptr cstr (fromIntegral len)
 
-nkTextWrap :: (MonadIO m) => NkContext -> String -> m ()
-nkTextWrap (NkContext ptr _) str =
+nkTextWrap' :: (IOE :> es) => NkContext -> String -> Eff es ()
+nkTextWrap' (NkContext ptr _) str =
     liftIO $ withCStringLen str $ \(cstr, len) ->
         Raw.nkTextWrap ptr cstr (fromIntegral len)
 
-nkLayoutRowDynamic :: (MonadIO m) => NkContext -> Float -> Int -> m ()
-nkLayoutRowDynamic (NkContext ptr _) height cols =
+nkLayoutRowDynamic' :: (IOE :> es) => NkContext -> Float -> Int -> Eff es ()
+nkLayoutRowDynamic' (NkContext ptr _) height cols =
     liftIO $
         Raw.nkLayoutRowDynamic
             ptr
             (CFloat height)
             (fromIntegral cols)
 
-nkLayoutRowStatic :: (MonadIO m) => NkContext -> Float -> Int -> Int -> m ()
-nkLayoutRowStatic (NkContext ptr _) height itemWidth cols =
+nkLayoutRowStatic' ::
+    (IOE :> es) => NkContext -> Float -> Int -> Int -> Eff es ()
+nkLayoutRowStatic' (NkContext ptr _) height itemWidth cols =
     liftIO $
         Raw.nkLayoutRowStatic
             ptr

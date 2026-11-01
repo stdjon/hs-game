@@ -1,0 +1,70 @@
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE GADTs #-}
+{-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
+
+module NK where
+
+import NK.Init
+import NK.Input
+import NK.Layout
+
+import Data.Int (Int8)
+import Effectful
+import Effectful.Dispatch.Dynamic
+import Effectful.TH
+import Linear (V4 (..))
+
+--
+
+data NKE :: Effect where
+    NkCreateUserFont :: Int -> Float -> NkWidthCB -> NKE m NkUserFont
+    NkDestroyUserFont :: NkUserFont -> NKE m ()
+    NkCreateContextDefault :: Maybe NkUserFont -> NkDrawCB -> NKE m NkContext
+    NkDestroyContext :: NkContext -> NKE m ()
+    NkForeach :: NkContext -> NKE m ()
+    NkClear :: NkContext -> NKE m ()
+    NkInputBegin :: NkContext -> NKE m ()
+    NkInputEnd :: NkContext -> NKE m ()
+    NkInputKey :: NkContext -> NkKeys -> Bool -> NKE m ()
+    NkInputKeyMomentary :: NkContext -> NkKeys -> NKE m ()
+    NkInputChar :: NkContext -> Int8 -> NKE m ()
+    NkInputMotion :: NkContext -> Int -> Int -> NKE m ()
+    NkInputButton :: NkContext -> NkButtons -> Int -> Int -> Bool -> NKE m ()
+    NkBegin :: NkContext -> String -> V4 Float -> NkPanelFlags -> NKE m Bool
+    NkEnd :: NkContext -> NKE m ()
+    NkButtonText :: NkContext -> String -> NKE m Bool
+    NkTextWrap :: NkContext -> String -> NKE m ()
+    NkLayoutRowDynamic :: NkContext -> Float -> Int -> NKE m ()
+    NkLayoutRowStatic :: NkContext -> Float -> Int -> Int -> NKE m ()
+
+makeEffect ''NKE
+
+runNKE :: (IOE :> es) => Eff (NKE : es) a -> Eff es a
+runNKE = interpret $ \env -> \case
+    NkCreateUserFont i h w -> localSeqUnlift env $ const (nkCreateUserFont' i h w)
+    NkDestroyUserFont u -> localSeqUnlift env $ const (nkDestroyUserFont' u)
+    NkCreateContextDefault u c -> localSeqUnlift env $ const (nkCreateContextDefault' u c)
+    NkDestroyContext c -> localSeqUnlift env $ const (nkDestroyContext' c)
+    NkForeach c -> localSeqUnlift env $ const (nkForeach' c)
+    NkClear c -> localSeqUnlift env $ const (nkClear' c)
+    NkInputBegin c -> localSeqUnlift env $ const (nkInputBegin' c)
+    NkInputEnd c -> localSeqUnlift env $ const (nkInputEnd' c)
+    NkInputKey c k d -> localSeqUnlift env $ const (nkInputKey' c k d)
+    NkInputKeyMomentary c k -> localSeqUnlift env $ const (nkInputKeyMomentary' c k)
+    NkInputChar c ch -> localSeqUnlift env $ const (nkInputChar' c ch)
+    NkInputMotion c x y -> localSeqUnlift env $ const (nkInputMotion' c x y)
+    NkInputButton c b x y d -> localSeqUnlift env $ const (nkInputButton' c b x y d)
+    NkBegin c t v f -> localSeqUnlift env $ const (nkBegin' c t v f)
+    NkEnd c -> localSeqUnlift env $ const (nkEnd' c)
+    NkButtonText c t -> localSeqUnlift env $ const (nkButtonText' c t)
+    NkTextWrap c t -> localSeqUnlift env $ const (nkTextWrap' c t)
+    NkLayoutRowDynamic c h co -> localSeqUnlift env $ const (nkLayoutRowDynamic' c h co)
+    NkLayoutRowStatic c h i co -> localSeqUnlift env $ const (nkLayoutRowStatic' c h i co)
+
+--
