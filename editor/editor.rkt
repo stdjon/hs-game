@@ -1,7 +1,8 @@
 #lang racket/gui
 
 (require "options.rkt"
-         "tcp-server.rkt")
+         "tcp-server.rkt"
+         "utilities.rkt")
 
 (provide launch-gui)
 
@@ -50,24 +51,9 @@
     (define (sp/thr)
       (send frame set-status-text "Building…")
       (enable-build-launch #f)
-      [let-values ([(sp out in err)
-                    (subprocess #f #f #f (find-executable-path "make") "all")])
-        (let loop ([o (read-line out)]
-                   [e (read-line err)])
-          (let ([out/eof (eof-object? o)]
-                [err/eof (eof-object? e)])
-            (when (not out/eof)
-              (insert-text (format "stdout:~a" o)))
-            (when (not err/eof)
-              (insert-text (format "stderr:~a" e)))
-            (when (not (and out/eof err/eof))
-              (loop (read-line out) (read-line err)))))
-        (subprocess-wait sp)
-        (enable-build-launch #t)
-        (send frame set-status-text "Ready")
-        (close-input-port out)
-        (close-output-port in)
-        (close-input-port err)])
+      (build-game insert-text)
+      (enable-build-launch #t)
+      (send frame set-status-text "Ready"))
     (thread sp/thr))
   (define btn-build (new button%
                          [parent hpane]
@@ -79,7 +65,7 @@
     (enable-build-launch #f)
     (thread (lambda () (run-server insert-text)))
     (thread (lambda ()
-              (system "make run _=-cn")
+              (launch-game)
               (enable-build-launch #t))))
   (define btn-launch (new button%
                           [parent hpane]
@@ -93,6 +79,5 @@
 
   (send frame create-status-line)
   (send frame set-status-text "Ready")
-
 
   (send frame show #t))
