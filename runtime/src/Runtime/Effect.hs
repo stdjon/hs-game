@@ -93,8 +93,10 @@ updateRuntime' ::
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    renderUpdate
-    liftIO $ threadDelay 100000
+    rnd <- gets rtRenderer
+    (_, rnd') <- runState rnd $ renderUpdate
+    modify $ \rt -> rt {rtRenderer = rnd'}
+    liftIO $ threadDelay 250000
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
 

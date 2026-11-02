@@ -11,13 +11,13 @@ import Effectful
 import Effectful.State.Static.Local
 import Linear (V4 (..))
 
-renderUpdate :: (IOE :> es, RenderE :> es, State Runtime :> es) => Eff es ()
+renderUpdate ::
+    (IOE :> es, RenderE :> es, State RtRenderer :> es) => Eff es ()
 renderUpdate = do
-    rnd' <- gets rtRenderer
-    let rnd = rtrRenderer rnd'
+    rnd <- gets rtrRenderer
     void $ setRenderDrawColour rnd (V4 63 63 63 255)
     void $ renderClear rnd
     void $ renderPresent rnd
-    let k = rtrUpdateCount rnd'
+    k <- gets rtrUpdateCount
     liftIO $ putStrLn $ "renderUpdate " <> show k
-    modify $ \rt -> rt {rtRenderer = rnd (k + 1)}
+    put $ RtRenderer rnd (k + 1)
