@@ -59,6 +59,7 @@ common depends
         effectful >= 2.6.1.0 && < 2.8,
         effectful-core >= 2.7.1 && < 2.8,
         effectful-th >= 1.0.0.4 && < 1.0.1,
+        linear >= 1.23.3 && < 1.24,
 
 library
     -- Import common warning flags.
@@ -69,6 +70,7 @@ library
 
     -- Modules included in this library but not exported.
     other-modules:
+        Render.Update,
         Runtime.Effect,
         Runtime.Events,
         Runtime.Types,

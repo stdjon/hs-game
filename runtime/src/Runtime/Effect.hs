@@ -7,6 +7,7 @@
 
 module Runtime.Effect where
 
+import Render.Update
 import Runtime.Events
 import Runtime.Types
 import SDL.Events
@@ -14,7 +15,7 @@ import SDL.Render
 import SDL.Video
 
 import Control.Concurrent (threadDelay)
-import Control.Monad (forM)
+import Control.Monad (forM, void)
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.State.Static.Local
@@ -84,10 +85,12 @@ destroyRuntime' = do
     destroyWindow $ rtWindow rt
 
 updateRuntime' ::
-    (IOE :> es, EventsE :> es, State Runtime :> es, VideoE :> es) =>
+    (IOE :> es, EventsE :> es, RenderE :> es, State Runtime :> es, VideoE :> es) =>
     Eff es Bool
 updateRuntime' = do
     handleEvents
+    renderer <- gets rtRenderer
+    void $ runState renderer renderUpdate
     liftIO $ threadDelay 100000
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
