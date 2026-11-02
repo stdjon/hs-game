@@ -61,13 +61,14 @@ runRuntimeE = interpret $ \env -> \case
 createRuntime' ::
     (IOE :> es, EventsE :> es, VideoE :> es) => Eff es (Maybe Runtime)
 createRuntime' = do
-    mWinRnd <- createWindowAndRenderer "Game"
-    forM mWinRnd $ \(win, rnd) -> do
+    mWinRndDM <- createWindowRendererDisplayMode' "Game"
+    forM mWinRndDM $ \(win, rnd, dm) -> do
         evt <- createEventHolder
         return $
             Runtime {
                 rtWindow = win,
                 rtRenderer = rnd,
+                rtDisplayMode = dm,
                 rtEvents = evt,
                 rtShouldQuit = False
             }
@@ -90,3 +91,16 @@ updateRuntime' = do
     liftIO $ threadDelay 100000
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
+
+--
+
+createWindowRendererDisplayMode' ::
+    (VideoE :> es) => String -> Eff es (Maybe (Window, Renderer, DisplayMode))
+createWindowRendererDisplayMode' title = do
+    mWinRnd <- createWindowAndRenderer title
+    maybe
+        (return Nothing)
+        ( \(win, rnd) -> do
+            getCurrentDisplayMode >>= mapM (\dm -> return (win, rnd, dm))
+        )
+        mWinRnd
