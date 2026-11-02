@@ -12,13 +12,13 @@ editor: $(EDITOR_MAIN)
 	raco make $<
 
 edit: editor
-	racket $(EDITOR_MAIN)
+	racket $(EDITOR_MAIN) $_
 
 runtime:
 	cabal v2-build all
 
 run: runtime
-	cabal v2-run runtime
+	cabal v2-run runtime -- $_
 
 format:
 	fourmolu -i libraries runtime
