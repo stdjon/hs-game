@@ -2,6 +2,7 @@
 
 module Runtime (startRuntime) where
 
+import NK
 import Runtime.Effect
 import SDL.Events
 import SDL.Font
@@ -17,12 +18,15 @@ import Effectful.State.Static.Local (runState)
 --
 
 runInitialEffects ::
-    Eff [IOE, CreateRuntimeE, EventsE, FontE, GamepadE, InitE, RenderE, VideoE] a ->
+    Eff
+        [IOE, CreateRuntimeE, EventsE, FontE, GamepadE, InitE, NKE, RenderE, VideoE]
+        a ->
     IO a
 runInitialEffects =
     runEff
         . runInitE
         . runFontE
+        . runNKE
         . runGamepadE
         . runEventsE
         . runRenderE

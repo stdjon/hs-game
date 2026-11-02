@@ -1,18 +1,19 @@
 module Runtime.Types where
 
+import NK
 import SDL.Events
+import SDL.Font
 import SDL.Render
 import SDL.Video
 
 data Runtime = Runtime {
     rtWindow :: Window,
-    rtRenderer :: RtRenderer,
+    rtRenderer :: Renderer,
     rtDisplayMode :: DisplayMode,
     rtEvents :: EventHolder,
+    rtNkFont :: Font,
+    rtNkUserFont :: NkUserFont,
+    rtNkContext :: NkContext,
+    rtRenderUpdateCount :: Int,
     rtShouldQuit :: Bool
-}
-
-data RtRenderer = RtRenderer {
-    rtrRenderer :: Renderer,
-    rtrUpdateCount :: Int
 }

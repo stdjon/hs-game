@@ -7,10 +7,12 @@
 
 module Runtime.Effect where
 
+import NK
 import Render.Update
 import Runtime.Events
 import Runtime.Types
 import SDL.Events
+import SDL.Font
 import SDL.Render
 import SDL.Video
 
@@ -31,7 +33,7 @@ createRuntime :: (CreateRuntimeE :> es) => Eff es (Maybe Runtime)
 createRuntime = send CreateRuntime
 
 runCreateRuntimeE ::
-    (IOE :> es, EventsE :> es, VideoE :> es) =>
+    (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
     Eff (CreateRuntimeE : es) a -> Eff es a
 runCreateRuntimeE = interpret $ \env -> \case
     CreateRuntime -> localSeqUnlift env $ const createRuntime'
@@ -51,7 +53,14 @@ updateRuntime :: (RuntimeE :> es) => Eff es Bool
 updateRuntime = send UpdateRuntime
 
 runRuntimeE ::
-    (IOE :> es, EventsE :> es, RenderE :> es, State Runtime :> es, VideoE :> es) =>
+    ( IOE :> es,
+      EventsE :> es,
+      FontE :> es,
+      NKE :> es,
+      RenderE :> es,
+      State Runtime :> es,
+      VideoE :> es
+    ) =>
     Eff (RuntimeE : es) a -> Eff es a
 runRuntimeE = interpret $ \env -> \case
     DestroyRuntime -> localSeqUnlift env $ const destroyRuntime'
@@ -60,42 +69,59 @@ runRuntimeE = interpret $ \env -> \case
 --
 
 createRuntime' ::
-    (IOE :> es, EventsE :> es, VideoE :> es) => Eff es (Maybe Runtime)
+    (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
+    Eff es (Maybe Runtime)
 createRuntime' = do
     mWinRndDM <- createWindowRendererDisplayMode' "Game"
     forM mWinRndDM $ \(win, rnd, dm) -> do
         evt <- createEventHolder
+        (f, uf, ctx) <- createNK rnd
         return $
             Runtime {
                 rtWindow = win,
-                rtRenderer =
-                    RtRenderer {
-                        rtrRenderer = rnd,
-                        rtrUpdateCount = 0
-                    },
+                rtRenderer = rnd,
                 rtDisplayMode = dm,
                 rtEvents = evt,
+                rtNkFont = f,
+                rtNkUserFont = uf,
+                rtNkContext = ctx,
+                rtRenderUpdateCount = 0,
                 rtShouldQuit = False
             }
 
 destroyRuntime' ::
-    (IOE :> es, EventsE :> es, RenderE :> es, State Runtime :> es, VideoE :> es) =>
+    ( IOE :> es,
+      EventsE :> es,
+      FontE :> es,
+      NKE :> es,
+      RenderE :> es,
+      State Runtime :> es,
+      VideoE :> es
+    ) =>
     Eff es ()
 destroyRuntime' = do
     rt <- get
     liftIO $ putStrLn $ "destroying runtime…"
+    nkDestroyContext $ rtNkContext rt
+    nkDestroyUserFont $ rtNkUserFont rt
+    closeFont $ rtNkFont rt
     destroyEventHolder $ rtEvents rt
-    destroyRenderer $ rtrRenderer $ rtRenderer rt
+    destroyRenderer $ rtRenderer rt
     destroyWindow $ rtWindow rt
 
 updateRuntime' ::
-    (IOE :> es, EventsE :> es, RenderE :> es, State Runtime :> es, VideoE :> es) =>
+    ( IOE :> es,
+      EventsE :> es,
+      NKE :> es,
+      RenderE :> es,
+      State Runtime :> es,
+      VideoE :> es
+    ) =>
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    rnd <- gets rtRenderer
-    (_, rnd') <- runState rnd $ renderUpdate
-    modify $ \rt -> rt {rtRenderer = rnd'}
+    -- updateGameLogic
+    renderUpdate
     liftIO $ threadDelay 250000
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
@@ -112,3 +138,16 @@ createWindowRendererDisplayMode' title = do
             getCurrentDisplayMode >>= mapM (\dm -> return (win, rnd, dm))
         )
         mWinRnd
+
+createNK ::
+    (FontE :> es, NKE :> es) => Renderer -> Eff es (Font, NkUserFont, NkContext)
+createNK rnd = do
+    font <- openFont "assets/fonts/Roboto-Regular.ttf" 24
+    userFont <-
+        nkCreateUserFont 0 24 $ \_ _ cstr len -> do
+            mSize <- runEff $ runFontE $ getCStringSize font cstr len
+            return $ case mSize of
+                Just (w, _) -> fromIntegral w
+                _ -> 1000
+    ctx <- nkCreateContextDefault (Just userFont) (nkRenderCB rnd font)
+    return (font, userFont, ctx)

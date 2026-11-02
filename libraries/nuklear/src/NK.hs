@@ -8,7 +8,32 @@
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
-module NK where
+module NK (
+    NKE,
+    runNKE,
+    nkCreateUserFont,
+    nkDestroyUserFont,
+    nkCreateContextDefault,
+    nkDestroyContext,
+    nkForeach,
+    nkClear,
+    nkInputBegin,
+    nkInputEnd,
+    nkInputKey,
+    nkInputKeyMomentary,
+    nkInputChar,
+    nkInputMotion,
+    nkInputButton,
+    nkBegin,
+    nkEnd,
+    nkButtonText,
+    nkTextWrap,
+    nkLayoutRowDynamic,
+    nkLayoutRowStatic,
+    module NK.Init,
+    module NK.Input,
+    module NK.Layout,
+) where
 
 import NK.Init
 import NK.Input

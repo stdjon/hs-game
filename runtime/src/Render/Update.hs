@@ -3,21 +3,73 @@
 
 module Render.Update where
 
+import NK
 import Runtime.Types
+import SDL.Font
 import SDL.Render
 
 import Control.Monad (void)
+import Data.Bits ((.&.), (.>>.))
 import Effectful
 import Effectful.State.Static.Local
-import Linear (V4 (..))
+import Linear (V2 (..), V4 (..))
 
 renderUpdate ::
-    (IOE :> es, RenderE :> es, State RtRenderer :> es) => Eff es ()
+    (IOE :> es, NKE :> es, RenderE :> es, State Runtime :> es) => Eff es ()
 renderUpdate = do
-    rnd <- gets rtrRenderer
+    rnd <- gets rtRenderer
+    ctx <- gets rtNkContext
     void $ setRenderDrawColour rnd (V4 63 63 63 255)
     void $ renderClear rnd
     void $ renderPresent rnd
-    k <- gets rtrUpdateCount
+    nkForeach ctx
+    k <- gets rtRenderUpdateCount
     liftIO $ putStrLn $ "renderUpdate " <> show k
-    put $ RtRenderer rnd (k + 1)
+    modify $ \rt -> rt {rtRenderUpdateCount = k + 1}
+
+nkRenderCB :: Renderer -> Font -> NkCommand -> IO ()
+nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do
+    let toColour c =
+            V4
+                (fromIntegral $ c .&. 255)
+                (fromIntegral $ c .>>. 8 .&. 255)
+                (fromIntegral $ c .>>. 16 .&. 255)
+                (fromIntegral $ c .>>. 24 .&. 255)
+    case cmd of
+        (NkCommandRect _rnd _thk x y w h colour) -> do
+            let rect = V4 (fromIntegral x) (fromIntegral y) (fromIntegral w) (fromIntegral h)
+            void $ setRenderDrawColour rnd (toColour colour)
+            void $ renderRect rnd rect
+        (NkCommandRectFilled _round' x y w h colour) -> do
+            let rect = V4 (fromIntegral x) (fromIntegral y) (fromIntegral w) (fromIntegral h)
+            void $ setRenderDrawColour rnd (toColour colour)
+            void $ renderFillRect rnd rect
+        (NkCommandText _uf _bg fg x y _w _h _hgt _len str) -> do
+            let point = V2 (fromIntegral x) (fromIntegral y)
+            renderText rnd font point TextHL TextVT str (toColour fg)
+        _ -> return ()
+
+data TextH = TextHL | TextHC | TextHR
+data TextV = TextVT | TextVC | TextVB
+renderText ::
+    (FontE :> es, RenderE :> es) =>
+    Renderer -> Font -> V2 Float -> TextH -> TextV -> String -> Colour -> Eff es ()
+renderText rnd font point th tv text colour = do
+    mSize <- getStringSize font text
+    let (w, h) = case mSize of
+            Just (wi, hi) -> (fromIntegral wi, fromIntegral hi)
+            Nothing -> (0, 0)
+        (V2 x y) = point
+        x' = case th of
+            TextHL -> x
+            TextHC -> x - w / 2
+            TextHR -> x - w
+        y' = case tv of
+            TextVT -> y
+            TextVC -> y - h / 2
+            TextVB -> y - h
+    surface <- renderTextBlended font text colour
+    texture <- createTextureFromSurface rnd surface
+    destroySurface surface
+    void $ renderTexture rnd texture Nothing $ Just $ V4 x' y' w h
+    destroyTexture texture
