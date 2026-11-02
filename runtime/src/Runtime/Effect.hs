@@ -15,7 +15,7 @@ import SDL.Render
 import SDL.Video
 
 import Control.Concurrent (threadDelay)
-import Control.Monad (forM, void)
+import Control.Monad (forM)
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.State.Static.Local
@@ -68,7 +68,11 @@ createRuntime' = do
         return $
             Runtime {
                 rtWindow = win,
-                rtRenderer = rnd,
+                rtRenderer =
+                    RtRenderer {
+                        rtrRenderer = rnd,
+                        rtrUpdateCount = 0
+                    },
                 rtDisplayMode = dm,
                 rtEvents = evt,
                 rtShouldQuit = False
@@ -81,7 +85,7 @@ destroyRuntime' = do
     rt <- get
     liftIO $ putStrLn $ "destroying runtime…"
     destroyEventHolder $ rtEvents rt
-    destroyRenderer $ rtRenderer rt
+    destroyRenderer $ rtrRenderer $ rtRenderer rt
     destroyWindow $ rtWindow rt
 
 updateRuntime' ::
@@ -89,8 +93,7 @@ updateRuntime' ::
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    renderer <- gets rtRenderer
-    void $ runState renderer renderUpdate
+    renderUpdate
     liftIO $ threadDelay 100000
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
