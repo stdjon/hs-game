@@ -70,6 +70,7 @@ library
 
     -- Modules included in this library but not exported.
     other-modules:
+        Logic.Update,
         Render.Update,
         Runtime.Effect,
         Runtime.Events,

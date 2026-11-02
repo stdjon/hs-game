@@ -21,8 +21,8 @@ renderUpdate = do
     ctx <- gets rtNkContext
     void $ setRenderDrawColour rnd (V4 63 63 63 255)
     void $ renderClear rnd
-    void $ renderPresent rnd
     nkForeach ctx
+    void $ renderPresent rnd
     k <- gets rtRenderUpdateCount
     liftIO $ putStrLn $ "renderUpdate " <> show k
     modify $ \rt -> rt {rtRenderUpdateCount = k + 1}

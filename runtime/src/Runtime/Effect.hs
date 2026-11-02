@@ -7,6 +7,7 @@
 
 module Runtime.Effect where
 
+import Logic.Update
 import NK
 import Render.Update
 import Runtime.Events
@@ -120,7 +121,7 @@ updateRuntime' ::
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    -- updateGameLogic
+    updateGameLogic
     renderUpdate
     liftIO $ threadDelay 250000
     shouldQuit <- gets rtShouldQuit
