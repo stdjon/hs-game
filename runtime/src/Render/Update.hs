@@ -24,7 +24,7 @@ renderUpdate = do
     nkForeach ctx
     void $ renderPresent rnd
     k <- gets rtRenderUpdateCount
-    liftIO $ putStrLn $ "renderUpdate " <> show k
+    -- liftIO $ putStrLn $ "renderUpdate " <> show k
     modify $ \rt -> rt {rtRenderUpdateCount = k + 1}
 
 nkRenderCB :: Renderer -> Font -> NkCommand -> IO ()

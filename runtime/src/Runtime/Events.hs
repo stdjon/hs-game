@@ -13,7 +13,8 @@ import Effectful
 import Effectful.State.Static.Local
 
 inputButton' ::
-    (NKE :> es) => NkContext -> Word8 -> Word8 -> Float -> Float -> Bool -> Eff es ()
+    (NKE :> es) =>
+    NkContext -> Word8 -> Word8 -> Float -> Float -> Bool -> Eff es ()
 inputButton' ctx button clicks x y down = do
     case (button, clicks) of
         (1, 1) -> nkInputButton ctx NK_BUTTON_LEFT (floor x) (floor y) down

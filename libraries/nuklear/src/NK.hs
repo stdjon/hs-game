@@ -111,9 +111,9 @@ runNKE = interpret $ \env -> \case
     NkGroupEnd c -> localSeqUnlift env $ const (nkGroupEnd' c)
     NkTextWrap c t -> localSeqUnlift env $ const (nkTextWrap' c t)
     NkButtonText c t -> localSeqUnlift env $ const (nkButtonText' c t)
-    NkPropertyI c n i v x s p -> localSeqUnlift env $ const (nkPropertyI' c n i v x s p)
-    NkPropertyF c n i v x s p -> localSeqUnlift env $ const (nkPropertyF' c n i v x s p)
-    NkPropertyD c n i v x s p -> localSeqUnlift env $ const (nkPropertyD' c n i v x s p)
+    NkPropertyI c n m v x s i -> localSeqUnlift env $ const (nkPropertyI' c n m v x s i)
+    NkPropertyF c n m v x s i -> localSeqUnlift env $ const (nkPropertyF' c n m v x s i)
+    NkPropertyD c n m v x s i -> localSeqUnlift env $ const (nkPropertyD' c n m v x s i)
     NkLayoutRowDynamic c h co -> localSeqUnlift env $ const (nkLayoutRowDynamic' c h co)
     NkLayoutRowStatic c h i co -> localSeqUnlift env $ const (nkLayoutRowStatic' c h i co)
 
