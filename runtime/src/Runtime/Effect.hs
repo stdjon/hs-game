@@ -10,6 +10,7 @@ module Runtime.Effect where
 import Logic.Update
 import NK
 import Render.Update
+import Runtime.Configuration
 import Runtime.Events
 import Runtime.Options
 import Runtime.Types
@@ -73,13 +74,15 @@ runRuntimeE = interpret $ \env -> \case
 createRuntime' ::
     (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
     Options -> Eff es (Maybe Runtime)
-createRuntime' _opts = do
-    mWinRndDM <- createWindowRendererDisplayMode' "Game"
-    forM mWinRndDM $ \(win, rnd, dm) -> do
+createRuntime' opts = do
+    mConf <- readConfigFile (cfgpath opts)
+    mWinRndDM <- createWindowRendererDisplayMode' "Game" opts mConf
+    forM mWinRndDM $ \(win, rnd, dm, conf) -> do
         evt <- createEventHolder
         (f, uf, ctx) <- createNK rnd
         return $
             Runtime {
+                rtConfiguration = conf,
                 rtWindow = win,
                 rtRenderer = rnd,
                 rtDisplayMode = dm,
@@ -131,15 +134,22 @@ updateRuntime' = do
 --
 
 createWindowRendererDisplayMode' ::
-    (VideoE :> es) => String -> Eff es (Maybe (Window, Renderer, DisplayMode))
-createWindowRendererDisplayMode' title = do
-    mWinRnd <- createWindowAndRenderer title
-    maybe
-        (return Nothing)
-        ( \(win, rnd) -> do
-            getCurrentDisplayMode >>= mapM (\dm -> return (win, rnd, dm))
-        )
-        mWinRnd
+    (VideoE :> es) =>
+    String ->
+    Options ->
+    Maybe Configuration ->
+    Eff es (Maybe (Window, Renderer, DisplayMode, Configuration))
+createWindowRendererDisplayMode' title _opts mConf = do
+    case mConf of
+        Just conf -> do
+            mWinRnd <- createWindowAndRenderer title
+            maybe
+                (return Nothing)
+                ( \(win, rnd) -> do
+                    getCurrentDisplayMode >>= mapM (\dm -> return (win, rnd, dm, conf))
+                )
+                mWinRnd
+        Nothing -> return Nothing
 
 createNK ::
     (FontE :> es, NKE :> es) => Renderer -> Eff es (Font, NkUserFont, NkContext)
