@@ -56,10 +56,14 @@ common warnings
 
 common depends
     build-depends:
+        HsYAML >= 0.2.1.6 && < 2.2,
         effectful >= 2.6.1.0 && < 2.8,
         effectful-core >= 2.7.1 && < 2.8,
         effectful-th >= 1.0.0.4 && < 1.0.1,
+        extra >= 1.8.1 && < 1.9,
         linear >= 1.23.3 && < 1.24,
+        optparse-applicative >= 0.19.0.0 && < 0.20,
+        text >= 2.1.4 && < 2.2,
 
 library
     -- Import common warning flags.
@@ -72,8 +76,10 @@ library
     other-modules:
         Logic.Update,
         Render.Update,
+        Runtime.Configuration,
         Runtime.Effect,
         Runtime.Events,
+        Runtime.Options,
         Runtime.Types,
 
     -- LANGUAGE extensions used by modules in this package.

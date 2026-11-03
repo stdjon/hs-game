@@ -6,17 +6,15 @@ module Logic.Update where
 import NK
 import Runtime.Types
 
-import Control.Monad (forM_, when)
+import Control.Monad (forM_)
+import Control.Monad.Extra (whenM)
 import Data.Bits ((.|.))
 import Effectful
 import Effectful.State.Static.Local
 import Linear (V4 (..))
 
-whenM :: (Monad m) => m Bool -> m () -> m ()
-whenM p m = p >>= flip when m
-
-updateGameLogic :: (IOE :> es, NKE :> es, State Runtime :> es) => Eff es ()
-updateGameLogic = do
+logicUpdate :: (IOE :> es, NKE :> es, State Runtime :> es) => Eff es ()
+logicUpdate = do
     ctx <- gets rtNkContext
     updateNK ctx
 

@@ -11,6 +11,7 @@ import Logic.Update
 import NK
 import Render.Update
 import Runtime.Events
+import Runtime.Options
 import Runtime.Types
 import SDL.Events
 import SDL.Font
@@ -26,18 +27,18 @@ import Effectful.State.Static.Local
 --
 
 data CreateRuntimeE :: Effect where
-    CreateRuntime :: CreateRuntimeE m (Maybe Runtime)
+    CreateRuntime :: Options -> CreateRuntimeE m (Maybe Runtime)
 
 type instance DispatchOf CreateRuntimeE = Dynamic
 
-createRuntime :: (CreateRuntimeE :> es) => Eff es (Maybe Runtime)
-createRuntime = send CreateRuntime
+createRuntime :: (CreateRuntimeE :> es) => Options -> Eff es (Maybe Runtime)
+createRuntime o = send $ CreateRuntime o
 
 runCreateRuntimeE ::
     (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
     Eff (CreateRuntimeE : es) a -> Eff es a
 runCreateRuntimeE = interpret $ \env -> \case
-    CreateRuntime -> localSeqUnlift env $ const createRuntime'
+    CreateRuntime o -> localSeqUnlift env $ const (createRuntime' o)
 
 --
 
@@ -71,8 +72,8 @@ runRuntimeE = interpret $ \env -> \case
 
 createRuntime' ::
     (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
-    Eff es (Maybe Runtime)
-createRuntime' = do
+    Options -> Eff es (Maybe Runtime)
+createRuntime' _opts = do
     mWinRndDM <- createWindowRendererDisplayMode' "Game"
     forM mWinRndDM $ \(win, rnd, dm) -> do
         evt <- createEventHolder
@@ -121,7 +122,7 @@ updateRuntime' ::
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    updateGameLogic
+    logicUpdate
     renderUpdate
     liftIO $ threadDelay 250000
     shouldQuit <- gets rtShouldQuit

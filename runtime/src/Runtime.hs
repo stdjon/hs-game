@@ -4,6 +4,7 @@ module Runtime (startRuntime) where
 
 import NK
 import Runtime.Effect
+import Runtime.Options
 import SDL.Events
 import SDL.Font
 import SDL.Gamepad
@@ -14,6 +15,7 @@ import SDL.Video
 import Control.Monad (forM_, when)
 import Effectful
 import Effectful.State.Static.Local (runState)
+import Options.Applicative
 
 --
 
@@ -38,9 +40,21 @@ runInitialEffects =
 
 startRuntime :: IO ()
 startRuntime =
+    startRuntime' =<< execParser optsInfo
+  where
+    optsInfo =
+        info
+            (options <**> helper)
+            ( fullDesc
+                <> progDesc "Game"
+                <> header "An interactive entertainment program."
+            )
+
+startRuntime' :: Options -> IO ()
+startRuntime' opts =
     runInitialEffects $ do
         withSDL3_ $ withFont_ $ do
-            mRT <- createRuntime
+            mRT <- createRuntime opts
             forM_ mRT $ \rt -> do
                 runState rt $ runRuntimeE $ do
                     update
