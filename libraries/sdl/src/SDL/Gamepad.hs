@@ -42,12 +42,12 @@ openFirstGamepad' = liftIO $ do
     alloca $ \pint -> do
         -- documentation says ids should be freed after use, but that just seems
         -- to cause a crash, so leak it for now...
-        ids <- G.getGamepads pint
+        ids <- G.getGamepadsSafe pint
         int <- peek pint
         if int > 0
             then do
                 id' <- peek ids
-                ptr <- G.openGamepad id'
+                ptr <- G.openGamepadSafe id'
                 -- free ids
                 return $ Just $ Gamepad ptr
             else do
@@ -55,4 +55,4 @@ openFirstGamepad' = liftIO $ do
                 return Nothing
 
 closeGamepad' :: (IOE :> es) => Gamepad -> Eff es ()
-closeGamepad' (Gamepad ptr) = liftIO $ G.closeGamepad ptr
+closeGamepad' (Gamepad ptr) = liftIO $ G.closeGamepadSafe ptr

@@ -85,8 +85,8 @@ pattern SDL_WINDOW_INPUT_FOCUS = V.SDL_WINDOW_INPUT_FOCUS
 
 getCurrentDisplayMode' :: (IOE :> es) => Eff es (Maybe DisplayMode)
 getCurrentDisplayMode' = liftIO $ do
-    dId <- V.getPrimaryDisplay
-    ConstPtr ptr <- V.getCurrentDisplayMode dId
+    dId <- V.getPrimaryDisplaySafe
+    ConstPtr ptr <- V.getCurrentDisplayModeSafe dId
     if ptr /= nullPtr
         then do
             cw <- peek ptr.w
@@ -109,7 +109,7 @@ getCurrentDisplayMode' = liftIO $ do
 
 createWindow_' :: (IOE :> es) => String -> Eff es Window
 createWindow_' title = liftIO $ withCString title $ \cstr -> do
-    Window <$> V.createWindow (ConstPtr cstr) 640 480 V.SDL_WINDOW_RESIZABLE
+    Window <$> V.createWindowSafe (ConstPtr cstr) 640 480 V.SDL_WINDOW_RESIZABLE
 
 createWindowAndRenderer' ::
     (IOE :> es) => String -> Eff es (Maybe (Window, Renderer))
@@ -134,17 +134,17 @@ createWindowAndRenderer' title = liftIO $ do
                     (return Nothing)
 
 destroyWindow' :: (IOE :> es) => Window -> Eff es ()
-destroyWindow' (Window ptr) = liftIO $ V.destroyWindow ptr
+destroyWindow' (Window ptr) = liftIO $ V.destroyWindowSafe ptr
 
 getWindowDisplayScale' :: (IOE :> es) => Window -> Eff es Float
-getWindowDisplayScale' (Window ptr) = liftIO $ V.getWindowDisplayScale ptr
+getWindowDisplayScale' (Window ptr) = liftIO $ V.getWindowDisplayScaleSafe ptr
 
 getWindowSize' :: (IOE :> es) => Window -> Eff es (Maybe (Int, Int))
 getWindowSize' (Window ptr) = liftIO $ do
     allocaArray 2 $ \px -> do
         let py = offsetPtr px 1
         ifM
-            (V.getWindowSize ptr px py)
+            (V.getWindowSizeSafe ptr px py)
             ( do
                 x <- peek px
                 y <- peek py
@@ -157,7 +157,7 @@ getWindowSizeInPixels' (Window ptr) = liftIO $ do
     allocaArray 2 $ \px -> do
         let py = offsetPtr px 1
         ifM
-            (V.getWindowSizeInPixels ptr px py)
+            (V.getWindowSizeInPixelsSafe ptr px py)
             ( do
                 x <- peek px
                 y <- peek py
@@ -166,4 +166,4 @@ getWindowSizeInPixels' (Window ptr) = liftIO $ do
             (return Nothing)
 
 getWindowFlags' :: (IOE :> es) => Window -> Eff es SDL_WindowFlags
-getWindowFlags' (Window ptr) = liftIO $ V.getWindowFlags ptr
+getWindowFlags' (Window ptr) = liftIO $ V.getWindowFlagsSafe ptr

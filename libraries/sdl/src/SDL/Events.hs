@@ -148,7 +148,7 @@ pollEvent' (EventHolder eptr) callback = do
 pollEvent_ ::
     (IOE :> es) => (Event -> Eff es ()) -> Ptr E.SDL_Event -> Eff es Bool
 pollEvent_ callback eptr = do
-    result <- liftIO $ E.pollEvent eptr
+    result <- liftIO $ E.pollEventSafe eptr
     when result $ do
         event <- liftIO $ eventFromType_ eptr
         callback event

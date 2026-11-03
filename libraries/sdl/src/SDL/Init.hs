@@ -54,11 +54,11 @@ initFlags =
 
 initSDL3' :: (IOE :> es) => Eff es Bool
 initSDL3' = liftIO $ do
-    SDL3.setMainReady
-    SDL3.init initFlags
+    SDL3.setMainReadySafe
+    SDL3.initSafe initFlags
 
 quitSDL3' :: (IOE :> es) => Eff es ()
-quitSDL3' = liftIO SDL3.quit
+quitSDL3' = liftIO SDL3.quitSafe
 
 withSDL3' :: (IOE :> es) => (Bool -> Eff es a) -> Eff es a
 withSDL3' = bracket initSDL3' (`when` quitSDL3')

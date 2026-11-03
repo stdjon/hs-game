@@ -113,27 +113,27 @@ runRenderE = interpret $ \env -> \case
 --
 
 destroyRenderer' :: (IOE :> es) => Renderer -> Eff es ()
-destroyRenderer' (Renderer ptr) = liftIO $ R.destroyRenderer ptr
+destroyRenderer' (Renderer ptr) = liftIO $ R.destroyRendererSafe ptr
 
 getRendererName' :: (IOE :> es) => Renderer -> Eff es String
 getRendererName' (Renderer ptr) = liftIO $ do
-    ConstPtr result <- R.getRendererName ptr
+    ConstPtr result <- R.getRendererNameSafe ptr
     peekCString result
 
 createTextureFromSurface' ::
     (IOE :> es) => Renderer -> Surface -> Eff es Texture
 createTextureFromSurface' (Renderer rptr) (Surface sptr) = liftIO $ do
-    Texture <$> R.createTextureFromSurface rptr sptr
+    Texture <$> R.createTextureFromSurfaceSafe rptr sptr
 
 destroyTexture' :: (IOE :> es) => Texture -> Eff es ()
-destroyTexture' (Texture ptr) = liftIO $ R.destroyTexture ptr
+destroyTexture' (Texture ptr) = liftIO $ R.destroyTextureSafe ptr
 
 destroySurface' :: (IOE :> es) => Surface -> Eff es ()
-destroySurface' (Surface ptr) = liftIO $ S.destroySurface ptr
+destroySurface' (Surface ptr) = liftIO $ S.destroySurfaceSafe ptr
 
 renderLine' :: (IOE :> es) => Renderer -> Point -> Point -> Eff es Bool
 renderLine' (Renderer ptr) (V2 x1 y1) (V2 x2 y2) =
-    liftIO $ R.renderLine ptr x1 y1 x2 y2
+    liftIO $ R.renderLineSafe ptr x1 y1 x2 y2
 
 renderTriangle' ::
     (IOE :> es) =>
@@ -151,13 +151,13 @@ renderRect' :: (IOE :> es) => Renderer -> Rect -> Eff es Bool
 renderRect' (Renderer ptr) r =
     liftIO $ alloca $ \store -> do
         rect <- maybeV4FloatToFRectPtr_' (Just r) store
-        R.renderRect ptr $ ConstPtr rect
+        R.renderRectSafe ptr $ ConstPtr rect
 
 renderFillRect' :: (IOE :> es) => Renderer -> Rect -> Eff es Bool
 renderFillRect' (Renderer ptr) r =
     liftIO $ alloca $ \store -> do
         rect <- maybeV4FloatToFRectPtr_' (Just r) store
-        R.renderFillRect ptr $ ConstPtr rect
+        R.renderFillRectSafe ptr $ ConstPtr rect
 
 renderQuad' ::
     (IOE :> es) =>
@@ -189,7 +189,7 @@ renderConvexGeometry' (Renderer ptr) points colour = liftIO $ do
         allocaArray n' $ \indices -> do
             forLoop 0 (< n') (+ 1) $ \i -> do
                 pokeElemOff indices i (fanIndices DV.! i)
-            R.renderGeometry
+            R.renderGeometrySafe
                 ptr
                 nullPtr
                 (ConstPtr vertices)
@@ -208,20 +208,20 @@ renderTexture' (Renderer rptr) (Texture tptr) s d = liftIO $ do
     allocaArray 2 $ \store -> do
         src <- maybeV4FloatToFRectPtr_' s store
         dst <- maybeV4FloatToFRectPtr_' d $ offsetPtr store 1
-        R.renderTexture rptr tptr (ConstPtr src) (ConstPtr dst)
+        R.renderTextureSafe rptr tptr (ConstPtr src) (ConstPtr dst)
 
 setRenderDrawColour' :: (IOE :> es) => Renderer -> Colour -> Eff es Bool
 setRenderDrawColour' (Renderer ptr) (V4 r g b a) =
-    liftIO $ R.setRenderDrawColor ptr r g b a
+    liftIO $ R.setRenderDrawColorSafe ptr r g b a
 
 setRenderVSync' :: (IOE :> es) => Renderer -> Int -> Eff es Bool
-setRenderVSync' (Renderer rnd) int = liftIO $ R.setRenderVSync rnd (fromIntegral int)
+setRenderVSync' (Renderer rnd) int = liftIO $ R.setRenderVSyncSafe rnd (fromIntegral int)
 
 renderClear' :: (IOE :> es) => Renderer -> Eff es Bool
-renderClear' (Renderer ptr) = liftIO $ R.renderClear ptr
+renderClear' (Renderer ptr) = liftIO $ R.renderClearSafe ptr
 
 renderPresent' :: (IOE :> es) => Renderer -> Eff es Bool
-renderPresent' (Renderer ptr) = liftIO $ R.renderPresent ptr
+renderPresent' (Renderer ptr) = liftIO $ R.renderPresentSafe ptr
 
 --
 

@@ -125,16 +125,16 @@ makeAudioSpec channels freq =
 openDefaultAudioDevice' :: (IOE :> es) => Eff es AudioDeviceID
 openDefaultAudioDevice' = liftIO $ do
     AudioDeviceID
-        <$> A.openAudioDevice AUDIO_DEVICE_DEFAULT_PLAYBACK (ConstPtr nullPtr)
+        <$> A.openAudioDeviceSafe AUDIO_DEVICE_DEFAULT_PLAYBACK (ConstPtr nullPtr)
 
 closeAudioDevice' :: (IOE :> es) => AudioDeviceID -> Eff es ()
-closeAudioDevice' (AudioDeviceID dvid) = liftIO $ A.closeAudioDevice dvid
+closeAudioDevice' (AudioDeviceID dvid) = liftIO $ A.closeAudioDeviceSafe dvid
 
 pauseAudioDevice' :: (IOE :> es) => AudioDeviceID -> Eff es Bool
-pauseAudioDevice' (AudioDeviceID dvid) = liftIO $ A.pauseAudioDevice dvid
+pauseAudioDevice' (AudioDeviceID dvid) = liftIO $ A.pauseAudioDeviceSafe dvid
 
 resumeAudioDevice' :: (IOE :> es) => AudioDeviceID -> Eff es Bool
-resumeAudioDevice' (AudioDeviceID dvid) = liftIO $ A.resumeAudioDevice dvid
+resumeAudioDevice' (AudioDeviceID dvid) = liftIO $ A.resumeAudioDeviceSafe dvid
 
 createAudioStream' ::
     (IOE :> es) => Maybe AudioSpec -> Maybe AudioSpec -> Eff es AudioStream
@@ -142,52 +142,52 @@ createAudioStream' s d = liftIO $ do
     allocaArray 2 $ \store -> do
         sptr <- maybeAudioSpecToNewPtr' s store
         dptr <- maybeAudioSpecToNewPtr' d $ offsetPtr store 1
-        aptr <- A.createAudioStream (ConstPtr sptr) (ConstPtr dptr)
+        aptr <- A.createAudioStreamSafe (ConstPtr sptr) (ConstPtr dptr)
         return $ AudioStream aptr
 
 destroyAudioStream' :: (IOE :> es) => AudioStream -> Eff es ()
-destroyAudioStream' (AudioStream ptr) = liftIO $ A.destroyAudioStream ptr
+destroyAudioStream' (AudioStream ptr) = liftIO $ A.destroyAudioStreamSafe ptr
 
 bindAudioStream' :: (IOE :> es) => AudioDeviceID -> AudioStream -> Eff es Bool
 bindAudioStream' (AudioDeviceID dvid) (AudioStream ptr) =
-    liftIO $ A.bindAudioStream dvid ptr
+    liftIO $ A.bindAudioStreamSafe dvid ptr
 
 unbindAudioStream' :: (IOE :> es) => AudioStream -> Eff es ()
-unbindAudioStream' (AudioStream ptr) = liftIO $ A.unbindAudioStream ptr
+unbindAudioStream' (AudioStream ptr) = liftIO $ A.unbindAudioStreamSafe ptr
 
 clearAudioStream' :: (IOE :> es) => AudioStream -> Eff es Bool
-clearAudioStream' (AudioStream ptr) = liftIO $ A.clearAudioStream ptr
+clearAudioStream' (AudioStream ptr) = liftIO $ A.clearAudioStreamSafe ptr
 
 flushAudioStream' :: (IOE :> es) => AudioStream -> Eff es Bool
-flushAudioStream' (AudioStream ptr) = liftIO $ A.flushAudioStream ptr
+flushAudioStream' (AudioStream ptr) = liftIO $ A.flushAudioStreamSafe ptr
 
 putAudioStreamBuffer' ::
     (IOE :> es) => AudioStream -> AudioBuffer -> Eff es Bool
 putAudioStreamBuffer' (AudioStream ptr) ab = liftIO $ do
     let voidPtr = ConstPtr $ castPtr $ abData ab
         len = abLength ab
-    A.putAudioStreamData ptr voidPtr (fromIntegral len)
+    A.putAudioStreamDataSafe ptr voidPtr (fromIntegral len)
 
 getAudioStreamAvailable' :: (IOE :> es) => AudioStream -> Eff es Int
 getAudioStreamAvailable' (AudioStream ptr) = liftIO $ do
-    fromIntegral <$> A.getAudioStreamAvailable ptr
+    fromIntegral <$> A.getAudioStreamAvailableSafe ptr
 
 getAudioStreamQueued' :: (IOE :> es) => AudioStream -> Eff es Int
 getAudioStreamQueued' (AudioStream ptr) = liftIO $ do
-    fromIntegral <$> A.getAudioStreamQueued ptr
+    fromIntegral <$> A.getAudioStreamQueuedSafe ptr
 
 setAudioStreamGain' :: (IOE :> es) => AudioStream -> Float -> Eff es Bool
-setAudioStreamGain' (AudioStream ptr) rate = liftIO $ A.setAudioStreamGain ptr rate
+setAudioStreamGain' (AudioStream ptr) rate = liftIO $ A.setAudioStreamGainSafe ptr rate
 
 getAudioStreamGain' :: (IOE :> es) => AudioStream -> Eff es Float
-getAudioStreamGain' (AudioStream ptr) = liftIO $ A.getAudioStreamGain ptr
+getAudioStreamGain' (AudioStream ptr) = liftIO $ A.getAudioStreamGainSafe ptr
 
 setAudioStreamRate' :: (IOE :> es) => AudioStream -> Float -> Eff es Bool
 setAudioStreamRate' (AudioStream ptr) rate =
-    liftIO $ A.setAudioStreamFrequencyRatio ptr rate
+    liftIO $ A.setAudioStreamFrequencyRatioSafe ptr rate
 
 getAudioStreamRate' :: (IOE :> es) => AudioStream -> Eff es Float
-getAudioStreamRate' (AudioStream ptr) = liftIO $ A.getAudioStreamFrequencyRatio ptr
+getAudioStreamRate' (AudioStream ptr) = liftIO $ A.getAudioStreamFrequencyRatioSafe ptr
 
 loadWAV' :: (IOE :> es) => FilePath -> Eff es (Maybe AudioBuffer)
 loadWAV' path =
@@ -196,7 +196,7 @@ loadWAV' path =
             alloca $ \pbuf -> do
                 alloca $ \plen -> do
                     ifM
-                        (A.loadWAV (ConstPtr cstr) pspec pbuf plen)
+                        (A.loadWAVSafe (ConstPtr cstr) pspec pbuf plen)
                         ( do
                             spec <- peek pspec
                             buf <- peek pbuf
