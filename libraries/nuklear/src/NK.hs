@@ -26,8 +26,13 @@ module NK (
     nkInputButton,
     nkBegin,
     nkEnd,
-    nkButtonText,
+    nkGroupBegin,
+    nkGroupEnd,
     nkTextWrap,
+    nkButtonText,
+    nkPropertyI,
+    nkPropertyF,
+    nkPropertyD,
     nkLayoutRowDynamic,
     nkLayoutRowStatic,
     module NK.Init,
@@ -63,8 +68,23 @@ data NKE :: Effect where
     NkInputButton :: NkContext -> NkButtons -> Int -> Int -> Bool -> NKE m ()
     NkBegin :: NkContext -> String -> V4 Float -> NkPanelFlags -> NKE m Bool
     NkEnd :: NkContext -> NKE m ()
-    NkButtonText :: NkContext -> String -> NKE m Bool
+    NkGroupBegin :: NkContext -> String -> NkPanelFlags -> NKE m Bool
+    NkGroupEnd :: NkContext -> NKE m ()
     NkTextWrap :: NkContext -> String -> NKE m ()
+    NkButtonText :: NkContext -> String -> NKE m Bool
+    NkPropertyI ::
+        NkContext -> String -> Int -> Int -> Int -> Int -> Float -> NKE m Int
+    NkPropertyF ::
+        NkContext -> String -> Float -> Float -> Float -> Float -> Float -> NKE m Float
+    NkPropertyD ::
+        NkContext ->
+        String ->
+        Double ->
+        Double ->
+        Double ->
+        Double ->
+        Double ->
+        NKE m Double
     NkLayoutRowDynamic :: NkContext -> Float -> Int -> NKE m ()
     NkLayoutRowStatic :: NkContext -> Float -> Int -> Int -> NKE m ()
 
@@ -87,8 +107,13 @@ runNKE = interpret $ \env -> \case
     NkInputButton c b x y d -> localSeqUnlift env $ const (nkInputButton' c b x y d)
     NkBegin c t v f -> localSeqUnlift env $ const (nkBegin' c t v f)
     NkEnd c -> localSeqUnlift env $ const (nkEnd' c)
-    NkButtonText c t -> localSeqUnlift env $ const (nkButtonText' c t)
+    NkGroupBegin c t f -> localSeqUnlift env $ const (nkGroupBegin' c t f)
+    NkGroupEnd c -> localSeqUnlift env $ const (nkGroupEnd' c)
     NkTextWrap c t -> localSeqUnlift env $ const (nkTextWrap' c t)
+    NkButtonText c t -> localSeqUnlift env $ const (nkButtonText' c t)
+    NkPropertyI c n i v x s p -> localSeqUnlift env $ const (nkPropertyI' c n i v x s p)
+    NkPropertyF c n i v x s p -> localSeqUnlift env $ const (nkPropertyF' c n i v x s p)
+    NkPropertyD c n i v x s p -> localSeqUnlift env $ const (nkPropertyD' c n i v x s p)
     NkLayoutRowDynamic c h co -> localSeqUnlift env $ const (nkLayoutRowDynamic' c h co)
     NkLayoutRowStatic c h i co -> localSeqUnlift env $ const (nkLayoutRowStatic' c h i co)
 

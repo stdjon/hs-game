@@ -55,11 +55,43 @@ foreign import capi "nuklearhelper.h Help_nk_begin"
 foreign import capi "nuklear.h nk_end"
     nkEnd :: Ptr NkContext -> IO ()
 
-foreign import capi "nuklear.h nk_button_text"
-    nkButtonText :: Ptr NkContext -> CString -> CInt -> IO Bool
+foreign import capi "nuklear.h nk_group_begin"
+    nkGroupBegin :: Ptr NkContext -> CString -> CInt -> IO Bool
+
+foreign import capi "nuklear.h nk_group_end"
+    nkGroupEnd :: Ptr NkContext -> IO ()
 
 foreign import capi "nuklear.h nk_text_wrap"
     nkTextWrap :: Ptr NkContext -> CString -> CInt -> IO ()
+
+foreign import capi "nuklear.h nk_button_text"
+    nkButtonText :: Ptr NkContext -> CString -> CInt -> IO Bool
+
+foreign import capi "nuklear.h nk_propertyi"
+    nkPropertyI ::
+        Ptr NkContext -> CString -> CInt -> CInt -> CInt -> CInt -> CFloat -> IO CInt
+
+foreign import capi "nuklear.h nk_propertyf"
+    nkPropertyF ::
+        Ptr NkContext ->
+        CString ->
+        CFloat ->
+        CFloat ->
+        CFloat ->
+        CFloat ->
+        CFloat ->
+        IO CFloat
+
+foreign import capi "nuklear.h nk_propertyd"
+    nkPropertyD ::
+        Ptr NkContext ->
+        CString ->
+        CDouble ->
+        CDouble ->
+        CDouble ->
+        CDouble ->
+        CDouble ->
+        IO CDouble
 
 foreign import capi "nuklear.h nk_layout_row_dynamic"
     nkLayoutRowDynamic :: Ptr NkContext -> CFloat -> CInt -> IO ()

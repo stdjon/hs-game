@@ -12,7 +12,7 @@ import qualified NK.Raw as Raw
 import Data.Bits (Bits)
 import Effectful
 import Foreign.C.String (withCString, withCStringLen)
-import Foreign.C.Types (CFloat (..))
+import Foreign.C.Types (CDouble (..), CFloat (..), CInt (..))
 import Foreign.Marshal.Alloc (alloca)
 import Foreign.Storable (poke)
 import Linear (V4 (..))
@@ -55,15 +55,79 @@ nkBegin' (NkContext ptr _) title (V4 x y w h) (NkPanelFlags flags) =
 nkEnd' :: (IOE :> es) => NkContext -> Eff es ()
 nkEnd' (NkContext ptr _) = liftIO $ Raw.nkEnd ptr
 
-nkButtonText' :: (IOE :> es) => NkContext -> String -> Eff es Bool
-nkButtonText' (NkContext ptr _) title =
-    liftIO $ withCStringLen title $ \(cstr, len) ->
-        Raw.nkButtonText ptr cstr (fromIntegral len)
+nkGroupBegin' ::
+    (IOE :> es) => NkContext -> String -> NkPanelFlags -> Eff es Bool
+nkGroupBegin' (NkContext ptr _) title (NkPanelFlags flags) =
+    liftIO $ withCString title $ \cstr ->
+        Raw.nkGroupBegin ptr cstr (fromIntegral flags)
+
+nkGroupEnd' :: (IOE :> es) => NkContext -> Eff es ()
+nkGroupEnd' (NkContext ptr _) = liftIO $ Raw.nkGroupEnd ptr
 
 nkTextWrap' :: (IOE :> es) => NkContext -> String -> Eff es ()
 nkTextWrap' (NkContext ptr _) str =
     liftIO $ withCStringLen str $ \(cstr, len) ->
         Raw.nkTextWrap ptr cstr (fromIntegral len)
+
+nkButtonText' :: (IOE :> es) => NkContext -> String -> Eff es Bool
+nkButtonText' (NkContext ptr _) title =
+    liftIO $ withCStringLen title $ \(cstr, len) ->
+        Raw.nkButtonText ptr cstr (fromIntegral len)
+
+nkPropertyI' ::
+    (IOE :> es) =>
+    NkContext -> String -> Int -> Int -> Int -> Int -> Float -> Eff es Int
+nkPropertyI' (NkContext ptr _) name mn val mx step incPerPxl =
+    liftIO $ withCString name $ \cstr -> do
+        CInt i <-
+            Raw.nkPropertyI
+                ptr
+                cstr
+                (fromIntegral mn)
+                (fromIntegral val)
+                (fromIntegral mx)
+                (fromIntegral step)
+                (CFloat incPerPxl)
+        return $ fromIntegral i
+
+nkPropertyF' ::
+    (IOE :> es) =>
+    NkContext -> String -> Float -> Float -> Float -> Float -> Float -> Eff es Float
+nkPropertyF' (NkContext ptr _) name mn val mx step incPerPxl =
+    liftIO $ withCString name $ \cstr -> do
+        CFloat f <-
+            Raw.nkPropertyF
+                ptr
+                cstr
+                (CFloat mn)
+                (CFloat val)
+                (CFloat mx)
+                (CFloat step)
+                (CFloat incPerPxl)
+        return f
+
+nkPropertyD' ::
+    (IOE :> es) =>
+    NkContext ->
+    String ->
+    Double ->
+    Double ->
+    Double ->
+    Double ->
+    Double ->
+    Eff es Double
+nkPropertyD' (NkContext ptr _) name mn val mx step incPerPxl =
+    liftIO $ withCString name $ \cstr -> do
+        CDouble d <-
+            Raw.nkPropertyD
+                ptr
+                cstr
+                (CDouble mn)
+                (CDouble val)
+                (CDouble mx)
+                (CDouble step)
+                (CDouble incPerPxl)
+        return d
 
 nkLayoutRowDynamic' :: (IOE :> es) => NkContext -> Float -> Int -> Eff es ()
 nkLayoutRowDynamic' (NkContext ptr _) height cols =
