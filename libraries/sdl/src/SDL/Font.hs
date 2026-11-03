@@ -5,7 +5,21 @@
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
-module SDL.Font where
+module SDL.Font (
+    FontE,
+    Font,
+    runFontE,
+    initFont,
+    quitFont,
+    withFont,
+    withFont_,
+    wasInitFont,
+    openFont,
+    closeFont,
+    getStringSize,
+    getCStringSize,
+    renderTextBlended,
+) where
 
 import qualified SDL.Raw.Font as Raw
 import SDL.Render
@@ -143,4 +157,3 @@ getCStringSize_ ptr cstr len = do
                 return $ Just (fromIntegral x, fromIntegral y)
             )
             (return Nothing)
-
