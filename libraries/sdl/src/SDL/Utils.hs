@@ -15,7 +15,7 @@ offsetPtr :: (Storable a) => Ptr a -> Int -> Ptr a
 offsetPtr p n = offsetPtr' p n undefined
   where
     offsetPtr' :: (Storable a) => Ptr a -> Int -> a -> Ptr a
-    offsetPtr' p' n' a' = p' `plusPtr` (n' * sizeOf a') :: Ptr a
+    offsetPtr' p' n' a' = p' `plusPtr` (n' * sizeOf a')
 
 v4word8ToColor :: V4 Word8 -> SDL_Color
 v4word8ToColor (V4 a b c d) =
