@@ -114,20 +114,25 @@ closeFont' (Font ptr) = liftIO $ Raw.closeFont ptr
 getStringSize' :: (IOE :> es) => Font -> String -> Eff es (Maybe (Int, Int))
 getStringSize' (Font ptr) text = liftIO $ do
     withCStringLen text $ \(cstr, len) -> do
-        allocaArray 2 $ \px -> do
-            let py = offsetPtr px 1
-            ifM
-                (Raw.getStringSize ptr cstr (fromIntegral len) px py)
-                ( do
-                    x <- peek px
-                    y <- peek py
-                    return $ Just (fromIntegral x, fromIntegral y)
-                )
-                (return Nothing)
+        getCStringSize_ ptr cstr len
 
 getCStringSize' ::
     (IOE :> es) => Font -> CString -> Int -> Eff es (Maybe (Int, Int))
-getCStringSize' (Font ptr) cstr len = liftIO $ do
+getCStringSize' (Font ptr) cstr len = liftIO $ getCStringSize_ ptr cstr len
+
+renderTextBlended' ::
+    (IOE :> es) => Font -> String -> V4 Word8 -> Eff es Surface
+renderTextBlended' (Font ptr) text v4u8 = liftIO $ do
+    let color = v4word8ToColor v4u8
+    withCStringLen text $ \(cstr, len) -> do
+        with color $ \pcol -> do
+            Surface <$> Raw.renderTextBlended ptr cstr (fromIntegral len) pcol
+
+--
+
+getCStringSize_ ::
+    Ptr Raw.SDL_Font -> CString -> Int -> IO (Maybe (Int, Int))
+getCStringSize_ ptr cstr len = do
     allocaArray 2 $ \px -> do
         let py = offsetPtr px 1
         ifM
@@ -139,10 +144,3 @@ getCStringSize' (Font ptr) cstr len = liftIO $ do
             )
             (return Nothing)
 
-renderTextBlended' ::
-    (IOE :> es) => Font -> String -> V4 Word8 -> Eff es Surface
-renderTextBlended' (Font ptr) text v4u8 = liftIO $ do
-    let color = v4word8ToColor v4u8
-    withCStringLen text $ \(cstr, len) -> do
-        with color $ \pcol -> do
-            Surface <$> Raw.renderTextBlended ptr cstr (fromIntegral len) pcol
