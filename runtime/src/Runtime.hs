@@ -13,7 +13,8 @@ import SDL.Init
 import SDL.Render
 import SDL.Video
 
-import Control.Monad (forM_, when)
+import Control.Monad (forM_)
+import Control.Monad.Extra (whenM)
 import Effectful
 import Effectful.State.Static.Local (runState)
 import Options.Applicative
@@ -72,5 +73,4 @@ startRuntime' opts =
                     update
                     destroyRuntime
   where
-    update =
-        updateRuntime >>= flip when update
+    update = whenM updateRuntime update
