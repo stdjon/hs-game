@@ -6,7 +6,7 @@ module Logic.Update where
 import NK
 import Runtime.Types
 
-import Control.Monad (forM_, void)
+import Control.Monad (forM_)
 import Control.Monad.Extra (whenM)
 import Data.Bits ((.|.))
 import Effectful
