@@ -63,7 +63,7 @@
 
   (define (on-launch)
     (enable-build-launch #f)
-    (thread (lambda () (run-server insert-text)))
+    (thread (lambda () (run-tcp-server insert-text)))
     (thread (lambda ()
               (launch-game insert-text)
               (enable-build-launch #t))))

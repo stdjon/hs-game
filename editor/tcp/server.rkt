@@ -1,25 +1,24 @@
 #lang racket
 
-(require racket/gui)
-(require racket/tcp)
+(require racket/gui
+         racket/tcp
+         "packet.rkt")
 
-(provide run-server)
+(provide run-tcp-server)
 
 (define *packet-count* 0)
 
-(define (recv-packet in-port output)
+(define (recv-packet in-port out-port output)
   [let ([hdr (read-bytes 4 in-port)])
-    (when (equal? hdr #"PCKT")
-      (let ([size (integer-bytes->integer (read-bytes 4 in-port) #f #t)])
-        (let ([pckt (read-bytes 4 in-port)])
-          (if (equal? pckt #"bye!")
-              (begin
-                (output "bye!\n")
-                #f)
-              (let* ([data (read-bytes (- size 4) in-port)]
-                     [value (integer-bytes->integer data #f #t)])
-                (output (format "~a ~a\n" (bytes->string/locale pckt) value))
-                #t)))))])
+    (if (equal? hdr #"PCKT")
+        (let* ([size (integer-bytes->integer (read-bytes 4 in-port) #f #t)]
+               [header (read-bytes 4 in-port)]
+               [payload-size (- size 4)]
+               [payload (if (> payload-size 0)
+                            (read-bytes payload-size in-port)
+                            #"")])
+          (handle-packet header payload out-port output send-packet))
+        #f)])
 
 (define (send-packet out-port output)
   (write-bytes #"PCKT" out-port)
@@ -38,16 +37,15 @@
             (sleep/yield 1)
             (loop (tcp-accept-ready? listener)))))])
 
-(define (run-server output)
+(define (run-tcp-server output)
   (set! *packet-count* 0)
   (output "ok\n")
   [let ([listener (accept-ready-listener)])
     (let-values ([(in out) (tcp-accept listener)])
       (file-stream-buffer-mode out 'none)
+      (send-packet out output)
       (let loop ()
-        (yield)
-        (send-packet out output)
-        (if (recv-packet in output)
+        (if (recv-packet in out output)
             (begin
               (sleep/yield 1)
               (loop))

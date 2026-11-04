@@ -12,9 +12,12 @@ import SDL.Gamepad
 import SDL.Init
 import SDL.Render
 import SDL.Video
+import TCP.Client
 
+import Control.Concurrent.MVar (takeMVar)
 import Control.Monad (forM_)
 import Control.Monad.Extra (whenM)
+import Data.IORef (writeIORef)
 import Effectful
 import Effectful.State.Static.Local (runState)
 import Options.Applicative
@@ -25,6 +28,7 @@ runInitialEffects ::
     Eff
         [ IOE,
           ConfigurationE,
+          ConnectTCPE,
           CreateRuntimeE,
           EventsE,
           FontE,
@@ -45,6 +49,7 @@ runInitialEffects =
         . runEventsE
         . runRenderE
         . runVideoE
+        . runConnectTCPE
         . runConfigurationE
         . runCreateRuntimeE
         . inject
@@ -66,11 +71,14 @@ startRuntime =
 startRuntime' :: Options -> IO ()
 startRuntime' opts =
     runInitialEffects $ do
+        (aliveRef, doneMVar) <- connectTCP (tcpclient opts)
         withSDL3_ $ withFont_ $ do
             mRT <- createRuntime opts
             forM_ mRT $ \rt -> do
                 runState rt $ runRuntimeE $ do
                     update
                     destroyRuntime
+        liftIO $ writeIORef aliveRef False
+        liftIO $ takeMVar doneMVar
   where
     update = whenM updateRuntime update
