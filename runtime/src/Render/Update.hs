@@ -35,6 +35,7 @@ nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do
                 (fromIntegral $ c .>>. 8 .&. 255)
                 (fromIntegral $ c .>>. 16 .&. 255)
                 (fromIntegral $ c .>>. 24 .&. 255)
+        toVec (NkVec2i x y) = V2 (fromIntegral x) (fromIntegral y)
     case cmd of
         (NkCommandRect _rnd _thk x y w h colour) -> do
             let rect = V4 (fromIntegral x) (fromIntegral y) (fromIntegral w) (fromIntegral h)
@@ -44,6 +45,8 @@ nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do
             let rect = V4 (fromIntegral x) (fromIntegral y) (fromIntegral w) (fromIntegral h)
             void $ setRenderDrawColour rnd (toColour colour)
             void $ renderFillRect rnd rect
+        (NkCommandTriangleFilled a b c colour) -> do
+            void $ renderTriangle rnd (toVec a) (toVec b) (toVec c) (toColour colour)
         (NkCommandText _uf bg fg x y _w _h _hgt _len str) -> do
             let point = V2 (fromIntegral x) (fromIntegral y)
             renderText rnd font point TextHL TextVT str (toColour fg) (toColour bg)

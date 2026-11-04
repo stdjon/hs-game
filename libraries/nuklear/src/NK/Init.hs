@@ -69,11 +69,15 @@ type NkWidthCB = Int -> Float -> CString -> Int -> IO Float
 data NkContext = NkContext (Ptr Raw.NkContext) (FunPtr Raw.NkDrawCB)
 data NkUserFont = NkUserFont (Ptr Raw.NkUserFont) (FunPtr Raw.NkWidthCB)
 
+data NkVec2i = NkVec2i Int16 Int16
+cvtV2i_ :: Raw.NkVec2i -> NkVec2i
+cvtV2i_ (Raw.NkVec2i x y) = NkVec2i x y
+
 data NkCommand
     = NkCommandLine {
         clThickness :: Word16,
-        clBegin :: Raw.NkVec2i,
-        clEnd :: Raw.NkVec2i,
+        clBegin :: NkVec2i,
+        clEnd :: NkVec2i,
         clColour :: Word32
     }
     | NkCommandRect {
@@ -92,6 +96,12 @@ data NkCommand
         crfW :: Word16,
         crfH :: Word16,
         crfColour :: Word32
+    }
+    | NkCommandTriangleFilled {
+        ctfA :: NkVec2i,
+        ctfB :: NkVec2i,
+        ctfC :: NkVec2i,
+        ctfColour :: Word32
     }
     | NkCommandText {
         ctUserFont :: NkUserFont,
@@ -153,6 +163,9 @@ drawDispatch_ drawCB cmdHdr = do
         NK_COMMAND_RECT_FILLED -> do
             cmd <- peek $ castPtr cmdHdr
             drawCB $ makeCommandRectFilled_ cmd
+        NK_COMMAND_TRIANGLE_FILLED -> do
+            cmd <- peek $ castPtr cmdHdr
+            drawCB $ makeCommandTriangleFilled_ cmd
         NK_COMMAND_TEXT -> do
             cmd <- peek $ castPtr cmdHdr
             cmdText <- makeCommandText_ cmd
@@ -180,6 +193,15 @@ makeCommandRectFilled_ cmd =
         crfW = Raw.nkcrfW cmd,
         crfH = Raw.nkcrfH cmd,
         crfColour = Raw.nkcrfColour cmd
+    }
+
+makeCommandTriangleFilled_ :: Raw.NkCommandTriangleFilled -> NkCommand
+makeCommandTriangleFilled_ cmd =
+    NkCommandTriangleFilled {
+        ctfA = cvtV2i_ $ Raw.nkctfA cmd,
+        ctfB = cvtV2i_ $ Raw.nkctfB cmd,
+        ctfC = cvtV2i_ $ Raw.nkctfC cmd,
+        ctfColour = Raw.nkctfColour cmd
     }
 
 makeCommandText_ :: Raw.NkCommandText -> IO NkCommand

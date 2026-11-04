@@ -90,6 +90,7 @@ createRuntime' opts = do
                 rtNkUserFont = uf,
                 rtNkContext = ctx,
                 rtRenderUpdateCount = 0,
+                rtLogicValue = 5,
                 rtShouldQuit = False
             }
 
@@ -124,7 +125,7 @@ updateRuntime' ::
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    logicUpdate (liftIO $ putStrLn "Click1!") (liftIO $ putStrLn "Click2!")
+    logicUpdate logicCallbacks'
     renderUpdate
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
@@ -161,3 +162,10 @@ createNK rnd = do
                 _ -> 1000
     ctx <- nkCreateContextDefault (Just userFont) (nkRenderCB rnd font)
     return (font, userFont, ctx)
+
+logicCallbacks' :: (IOE :> es) => LogicCallbacks es
+logicCallbacks' =
+    LogicCallbacks {
+        lcCallback1 = liftIO $ putStrLn "Click1!",
+        lcCallback2 = liftIO $ putStrLn "Click2!"
+    }

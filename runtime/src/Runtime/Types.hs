@@ -17,5 +17,6 @@ data Runtime = Runtime {
     rtNkUserFont :: NkUserFont,
     rtNkContext :: NkContext,
     rtRenderUpdateCount :: Int,
+    rtLogicValue :: Int,
     rtShouldQuit :: Bool
 }

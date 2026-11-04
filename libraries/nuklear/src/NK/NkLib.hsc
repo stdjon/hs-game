@@ -103,6 +103,26 @@ instance Storable NkCommandRectFilled where
         return (NkCommandRectFilled hdr rnd x y w h col)
     poke _ _ = return () -- don't want to write these back to C
 
+data NkCommandTriangleFilled = NkCommandTriangleFilled {
+    nkctfHdr :: NkCommandHdr,
+    nkctfA :: NkVec2i,
+    nkctfB :: NkVec2i,
+    nkctfC :: NkVec2i,
+    nkctfColour :: Word32
+}
+
+instance Storable NkCommandTriangleFilled where
+    sizeOf _ = #const sizeof(struct nk_command_triangle_filled)
+    alignment _ = alignment (undefined :: CUIntPtr)
+    peek p = do
+        hdr <- (#peek struct nk_command_triangle_filled, header) p
+        a <- (#peek struct nk_command_triangle_filled, a) p
+        b <- (#peek struct nk_command_triangle_filled, b) p
+        c <- (#peek struct nk_command_triangle_filled, c) p
+        col <- (#peek struct nk_command_triangle_filled, color) p
+        return (NkCommandTriangleFilled hdr a b c col)
+    poke _ _ = return () -- don't want to write these back to C
+
 data NkCommandText = NkCommandText {
     nkctHdr :: NkCommandHdr,
     nkctUserFont :: Ptr NkUserFont,
