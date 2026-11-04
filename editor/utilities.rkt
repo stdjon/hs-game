@@ -3,7 +3,7 @@
 (provide build-game
          launch-game)
 
-(define (build-game insert-text)
+(define (build-game output)
   [let-values ([(sp out in err)
                 (subprocess #f #f #f (find-executable-path "make") "all")])
     (let loop ([o (read-line out)]
@@ -11,9 +11,9 @@
       (let ([out/eof (eof-object? o)]
             [err/eof (eof-object? e)])
         (when (not out/eof)
-          (insert-text (format "stdout:~a" o)))
+          (output (format "stdout:~a" o)))
         (when (not err/eof)
-          (insert-text (format "stderr:~a" e)))
+          (output (format "stderr:~a" e)))
         (when (not (and out/eof err/eof))
           (loop (read-line out) (read-line err)))))
     (subprocess-wait sp)
@@ -21,5 +21,8 @@
     (close-output-port in)
     (close-input-port err)])
 
-(define (launch-game)
-  (system "make run _=-cn"))
+(define (launch-game output)
+  [if (system "make run _=-t")
+      (output "Ran successfully\n")
+      (output "Launch error (check TTY)\n")])
+

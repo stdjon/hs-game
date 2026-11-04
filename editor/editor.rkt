@@ -1,7 +1,7 @@
 #lang racket/gui
 
 (require "options.rkt"
-         "tcp-server.rkt"
+         "tcp/server.rkt"
          "utilities.rkt")
 
 (provide launch-gui)
@@ -65,7 +65,7 @@
     (enable-build-launch #f)
     (thread (lambda () (run-server insert-text)))
     (thread (lambda ()
-              (launch-game)
+              (launch-game insert-text)
               (enable-build-launch #t))))
   (define btn-launch (new button%
                           [parent hpane]
