@@ -44,17 +44,17 @@ nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do
             let rect = V4 (fromIntegral x) (fromIntegral y) (fromIntegral w) (fromIntegral h)
             void $ setRenderDrawColour rnd (toColour colour)
             void $ renderFillRect rnd rect
-        (NkCommandText _uf _bg fg x y _w _h _hgt _len str) -> do
+        (NkCommandText _uf bg fg x y _w _h _hgt _len str) -> do
             let point = V2 (fromIntegral x) (fromIntegral y)
-            renderText rnd font point TextHL TextVT str (toColour fg)
+            renderText rnd font point TextHL TextVT str (toColour fg) (toColour bg)
         _ -> return ()
 
 data TextH = TextHL | TextHC | TextHR
 data TextV = TextVT | TextVC | TextVB
 renderText ::
     (FontE :> es, RenderE :> es) =>
-    Renderer -> Font -> V2 Float -> TextH -> TextV -> String -> Colour -> Eff es ()
-renderText rnd font point th tv text colour = do
+    Renderer -> Font -> V2 Float -> TextH -> TextV -> String -> Colour -> Colour -> Eff es ()
+renderText rnd font point th tv text fg bg = do
     mSize <- getStringSize font text
     let (w, h) = case mSize of
             Just (wi, hi) -> (fromIntegral wi, fromIntegral hi)
@@ -68,7 +68,7 @@ renderText rnd font point th tv text colour = do
             TextVT -> y
             TextVC -> y - h / 2
             TextVB -> y - h
-    surface <- renderTextBlended font text colour
+    surface <- renderTextShaded font text fg bg
     texture <- createTextureFromSurface rnd surface
     destroySurface surface
     void $ renderTexture rnd texture Nothing $ Just $ V4 x' y' w h
