@@ -53,7 +53,15 @@ data TextH = TextHL | TextHC | TextHR
 data TextV = TextVT | TextVC | TextVB
 renderText ::
     (FontE :> es, RenderE :> es) =>
-    Renderer -> Font -> V2 Float -> TextH -> TextV -> String -> Colour -> Colour -> Eff es ()
+    Renderer ->
+    Font ->
+    V2 Float ->
+    TextH ->
+    TextV ->
+    String ->
+    Colour ->
+    Colour ->
+    Eff es ()
 renderText rnd font point th tv text fg bg = do
     mSize <- getStringSize font text
     let (w, h) = case mSize of
