@@ -29,6 +29,7 @@ module SDL.Video (
 import SDL.Render (Renderer (..))
 import SDL.Utils
 
+import Data.Bits ((.|.))
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.TH
@@ -127,7 +128,7 @@ createWindowAndRenderer' title w h full = liftIO $ do
                         (ConstPtr cstr)
                         (fromIntegral w)
                         (fromIntegral h)
-                        flags
+                        (flags .|. V.SDL_WINDOW_RESIZABLE)
                         wpptr
                         rpptr
                     )
