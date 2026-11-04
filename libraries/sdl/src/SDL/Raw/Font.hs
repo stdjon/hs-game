@@ -30,6 +30,19 @@ foreign import capi "SDL3_ttf/SDL_ttf.h TTF_GetStringSize"
     getStringSize ::
         Ptr SDL_Font -> CString -> CInt -> Ptr CInt -> Ptr CInt -> IO Bool
 
+foreign import capi "ttfhelper.h Help_TTF_RenderText_Solid"
+    renderTextSolid ::
+        Ptr SDL_Font -> CString -> CInt -> Ptr SDL_Color -> IO (Ptr SDL_Surface)
+
+foreign import capi "ttfhelper.h Help_TTF_RenderText_Shaded"
+    renderTextShaded ::
+        Ptr SDL_Font ->
+        CString ->
+        CInt ->
+        Ptr SDL_Color ->
+        Ptr SDL_Color ->
+        IO (Ptr SDL_Surface)
+
 foreign import capi "ttfhelper.h Help_TTF_RenderText_Blended"
     renderTextBlended ::
         Ptr SDL_Font -> CString -> CInt -> Ptr SDL_Color -> IO (Ptr SDL_Surface)

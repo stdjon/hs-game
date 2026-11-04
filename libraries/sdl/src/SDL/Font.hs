@@ -18,6 +18,8 @@ module SDL.Font (
     closeFont,
     getStringSize,
     getCStringSize,
+    renderTextSolid,
+    renderTextShaded,
     renderTextBlended,
 ) where
 
@@ -51,6 +53,8 @@ data FontE :: Effect where
     CloseFont :: Font -> FontE m ()
     GetStringSize :: Font -> String -> FontE m (Maybe (Int, Int))
     GetCStringSize :: Font -> CString -> Int -> FontE m (Maybe (Int, Int))
+    RenderTextSolid :: Font -> String -> V4 Word8 -> FontE m Surface
+    RenderTextShaded :: Font -> String -> V4 Word8 -> V4 Word8 -> FontE m Surface
     RenderTextBlended :: Font -> String -> V4 Word8 -> FontE m Surface
 
 type instance DispatchOf FontE = Dynamic
@@ -83,6 +87,14 @@ getCStringSize ::
     (FontE :> es) => Font -> CString -> Int -> Eff es (Maybe (Int, Int))
 getCStringSize f s i = send $ GetCStringSize f s i
 
+renderTextSolid ::
+    (FontE :> es) => Font -> String -> V4 Word8 -> Eff es Surface
+renderTextSolid f s c = send $ RenderTextSolid f s c
+
+renderTextShaded ::
+    (FontE :> es) => Font -> String -> V4 Word8 -> V4 Word8 -> Eff es Surface
+renderTextShaded f s c d = send $ RenderTextShaded f s c d
+
 renderTextBlended ::
     (FontE :> es) => Font -> String -> V4 Word8 -> Eff es Surface
 renderTextBlended f s c = send $ RenderTextBlended f s c
@@ -98,6 +110,8 @@ runFontE = interpret $ \env -> \case
     CloseFont f -> localSeqUnlift env $ const (closeFont' f)
     GetStringSize f s -> localSeqUnlift env $ const (getStringSize' f s)
     GetCStringSize f s i -> localSeqUnlift env $ const (getCStringSize' f s i)
+    RenderTextSolid f s c -> localSeqUnlift env $ const (renderTextSolid' f s c)
+    RenderTextShaded f s c d -> localSeqUnlift env $ const (renderTextShaded' f s c d)
     RenderTextBlended f s c -> localSeqUnlift env $ const (renderTextBlended' f s c)
 
 --
@@ -134,13 +148,29 @@ getCStringSize' ::
     (IOE :> es) => Font -> CString -> Int -> Eff es (Maybe (Int, Int))
 getCStringSize' (Font ptr) cstr len = liftIO $ getCStringSize_ ptr cstr len
 
+renderTextSolid' ::
+    (IOE :> es) => Font -> String -> V4 Word8 -> Eff es Surface
+renderTextSolid' (Font ptr) text v4u8 = liftIO $ do
+    let color = v4word8ToColor v4u8
+    withCStringLen text $ \(cstr, len) ->
+        with color $ fmap Surface . Raw.renderTextSolid ptr cstr (fromIntegral len)
+
+renderTextShaded' ::
+    (IOE :> es) => Font -> String -> V4 Word8 -> V4 Word8 -> Eff es Surface
+renderTextShaded' (Font ptr) text v4u81 v4u82 = liftIO $ do
+    let color1 = v4word8ToColor v4u81
+        color2 = v4word8ToColor v4u82
+    withCStringLen text $ \(cstr, len) ->
+        with color1 $ \pcol ->
+            with color2 $
+                fmap Surface . Raw.renderTextShaded ptr cstr (fromIntegral len) pcol
+
 renderTextBlended' ::
     (IOE :> es) => Font -> String -> V4 Word8 -> Eff es Surface
 renderTextBlended' (Font ptr) text v4u8 = liftIO $ do
     let color = v4word8ToColor v4u8
-    withCStringLen text $ \(cstr, len) -> do
-        with color $ \pcol -> do
-            Surface <$> Raw.renderTextBlended ptr cstr (fromIntegral len) pcol
+    withCStringLen text $ \(cstr, len) ->
+        with color $ fmap Surface . Raw.renderTextSolid ptr cstr (fromIntegral len)
 
 --
 
