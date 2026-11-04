@@ -58,7 +58,8 @@ data DisplayMode = DisplayMode {
 data VideoE :: Effect where
     GetCurrentDisplayMode :: VideoE m (Maybe DisplayMode)
     CreateWindow_ :: String -> VideoE m Window
-    CreateWindowAndRenderer :: String -> VideoE m (Maybe (Window, Renderer))
+    CreateWindowAndRenderer ::
+        String -> Int -> Int -> Bool -> VideoE m (Maybe (Window, Renderer))
     DestroyWindow :: Window -> VideoE m ()
     GetWindowDisplayScale :: Window -> VideoE m Float
     GetWindowSize :: Window -> VideoE m (Maybe (Int, Int))
@@ -71,7 +72,7 @@ runVideoE :: (IOE :> es) => Eff (VideoE : es) a -> Eff es a
 runVideoE = interpret $ \env -> \case
     GetCurrentDisplayMode -> localSeqUnlift env $ const getCurrentDisplayMode'
     CreateWindow_ s -> localSeqUnlift env $ const (createWindow_' s)
-    CreateWindowAndRenderer s -> localSeqUnlift env $ const (createWindowAndRenderer' s)
+    CreateWindowAndRenderer s w h f -> localSeqUnlift env $ const (createWindowAndRenderer' s w h f)
     DestroyWindow w -> localSeqUnlift env $ const (destroyWindow' w)
     GetWindowDisplayScale w -> localSeqUnlift env $ const (getWindowDisplayScale' w)
     GetWindowSize w -> localSeqUnlift env $ const (getWindowSize' w)
@@ -112,17 +113,21 @@ createWindow_' title = liftIO $ withCString title $ \cstr -> do
     Window <$> V.createWindowSafe (ConstPtr cstr) 640 480 V.SDL_WINDOW_RESIZABLE
 
 createWindowAndRenderer' ::
-    (IOE :> es) => String -> Eff es (Maybe (Window, Renderer))
-createWindowAndRenderer' title = liftIO $ do
+    (IOE :> es) => String -> Int -> Int -> Bool -> Eff es (Maybe (Window, Renderer))
+createWindowAndRenderer' title w h full = liftIO $ do
     alloca $ \wpptr ->
         alloca $ \rpptr ->
             withCString title $ \cstr -> do
+                let flags =
+                        if full
+                            then V.SDL_WINDOW_FULLSCREEN
+                            else SDL_WindowFlags 0
                 ifM
                     ( R.createWindowAndRendererSafe
                         (ConstPtr cstr)
-                        640
-                        480
-                        V.SDL_WINDOW_FULLSCREEN
+                        (fromIntegral w)
+                        (fromIntegral h)
+                        flags
                         wpptr
                         rpptr
                     )

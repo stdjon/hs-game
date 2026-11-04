@@ -35,7 +35,7 @@ createRuntime :: (CreateRuntimeE :> es) => Options -> Eff es (Maybe Runtime)
 createRuntime o = send $ CreateRuntime o
 
 runCreateRuntimeE ::
-    (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
+    (ConfigurationE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
     Eff (CreateRuntimeE : es) a -> Eff es a
 runCreateRuntimeE = interpret $ \env -> \case
     CreateRuntime o -> localSeqUnlift env $ const (createRuntime' o)
@@ -71,7 +71,7 @@ runRuntimeE = interpret $ \env -> \case
 --
 
 createRuntime' ::
-    (IOE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
+    (ConfigurationE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
     Options -> Eff es (Maybe Runtime)
 createRuntime' opts = do
     mConf <- readConfigFile (cfgpath opts)
@@ -136,10 +136,10 @@ createWindowRendererDisplayMode' ::
     Options ->
     Maybe Configuration ->
     Eff es (Maybe (Window, Renderer, DisplayMode, Configuration))
-createWindowRendererDisplayMode' title _opts mConf = do
+createWindowRendererDisplayMode' title opts mConf = do
     case mConf of
         Just conf -> do
-            mWinRnd <- createWindowAndRenderer title
+            mWinRnd <- createWindowAndRenderer title 960 540 (not $ windowed opts)
             maybe
                 (return Nothing)
                 ( \(win, rnd) -> do

@@ -3,6 +3,7 @@
 module Runtime (startRuntime) where
 
 import NK
+import Runtime.Configuration
 import Runtime.Effect
 import Runtime.Options
 import SDL.Events
@@ -21,7 +22,17 @@ import Options.Applicative
 
 runInitialEffects ::
     Eff
-        [IOE, CreateRuntimeE, EventsE, FontE, GamepadE, InitE, NKE, RenderE, VideoE]
+        [ IOE,
+          ConfigurationE,
+          CreateRuntimeE,
+          EventsE,
+          FontE,
+          GamepadE,
+          InitE,
+          NKE,
+          RenderE,
+          VideoE
+        ]
         a ->
     IO a
 runInitialEffects =
@@ -33,6 +44,7 @@ runInitialEffects =
         . runEventsE
         . runRenderE
         . runVideoE
+        . runConfigurationE
         . runCreateRuntimeE
         . inject
 
