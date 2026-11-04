@@ -18,9 +18,8 @@ import Effectful
 import Effectful.Dispatch.Dynamic
 import System.IO.Error (isDoesNotExistError)
 
-data Configuration = Configuration {
-    cfgDatabasePath :: Text,
-    cfgSpareSetting :: Text
+newtype Configuration = Configuration {
+    cfgDatabasePath :: Text
 }
 
 --
@@ -49,14 +48,12 @@ runConfigurationE = interpret $ \env -> \case
 instance FromYAML Configuration where
     parseYAML = withMap "Configuration" $ \m ->
         Configuration
-            <$> m .: "database-path" .!= "assets/gamedb.sql"
-            <*> m .: "spare-setting" .!= ""
+            <$> m .: "database-path" .!= ""
 
 instance ToYAML Configuration where
-    toYAML (Configuration d s) =
+    toYAML (Configuration d) =
         mapping
-            [ "database-path" .= d,
-              "spare-setting" .= s
+            [ "database-path" .= d
             ]
 
 myReadFile :: FilePath -> IO (Maybe String)

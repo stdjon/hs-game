@@ -14,17 +14,17 @@ options =
         <$> option
             str
             ( long "cfgpath"
-                <> short 'p'
-                <> help "Path to config file."
+                <> short 'c'
+                <> help "Path to configuration file"
                 <> value "config.yaml"
             )
         <*> switch
             ( long "tcpclient"
                 <> short 't'
-                <> help "Start as a TCP client."
+                <> help "Start as a TCP client"
             )
         <*> switch
             ( long "windowed"
                 <> short 'w'
-                <> help "Launch windowed (not fullscreen)."
+                <> help "Launch windowed (not fullscreen)"
             )
