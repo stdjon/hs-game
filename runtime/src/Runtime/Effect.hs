@@ -114,7 +114,8 @@ destroyRuntime' = do
     destroyWindow $ rtWindow rt
 
 updateRuntime' ::
-    ( EventsE :> es,
+    ( IOE :> es,
+      EventsE :> es,
       NKE :> es,
       RenderE :> es,
       State Runtime :> es,
@@ -123,7 +124,7 @@ updateRuntime' ::
     Eff es Bool
 updateRuntime' = do
     handleEvents
-    logicUpdate
+    logicUpdate (liftIO $ putStrLn "Click1!") (liftIO $ putStrLn "Click2!")
     renderUpdate
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
