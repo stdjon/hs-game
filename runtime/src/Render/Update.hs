@@ -15,7 +15,7 @@ import Effectful.State.Static.Local
 import Linear (V2 (..), V4 (..))
 
 renderUpdate ::
-    (IOE :> es, NKE :> es, RenderE :> es, State Runtime :> es) => Eff es ()
+    (NKE :> es, RenderE :> es, State Runtime :> es) => Eff es ()
 renderUpdate = do
     rnd <- gets rtRenderer
     ctx <- gets rtNkContext

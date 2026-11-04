@@ -19,8 +19,7 @@ import SDL.Font
 import SDL.Render
 import SDL.Video
 
-import Control.Concurrent (threadDelay)
-import Control.Monad (forM)
+import Control.Monad.Extra
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.State.Static.Local
@@ -115,8 +114,7 @@ destroyRuntime' = do
     destroyWindow $ rtWindow rt
 
 updateRuntime' ::
-    ( IOE :> es,
-      EventsE :> es,
+    ( EventsE :> es,
       NKE :> es,
       RenderE :> es,
       State Runtime :> es,
@@ -127,7 +125,6 @@ updateRuntime' = do
     handleEvents
     logicUpdate
     renderUpdate
-    liftIO $ threadDelay 250000
     shouldQuit <- gets rtShouldQuit
     return $ not shouldQuit
 
