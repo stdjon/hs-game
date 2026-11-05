@@ -19,6 +19,10 @@
                      [parent frame]
                      [stretchable-height #f]))
 
+  (define vpane (new vertical-pane%
+                     [parent frame]
+                    [stretchable-width #t]))
+
   (define text (new text%))
   (send text lock #t)
 
@@ -31,12 +35,35 @@
     (with-unlock-text
       (lambda () (send text insert msg))))
 
+  (define textinput (new text-field%
+                         [parent vpane]
+                         [label #f]
+                         [callback (lambda (tf event)
+                                     (let ([ev/type (send event get-event-type)])
+                                       (when (eq? ev/type 'text-field-enter)
+                                         (let ([ed (send tf get-editor)])
+                                           (text-command (send ed get-text))
+                                           (send ed erase)))))]))
+  (define (text-command cmd)
+    (printf "Command: ~a\n" cmd))
+
+  (define hpanel (new horizontal-panel%
+                     [parent vpane]
+                     [border 0]
+                     [stretchable-height #t]))
+
   (define e/cvs (new editor-canvas%
-                     [parent frame]
+                     [parent hpanel]
                      [label #f]
                      [style '(auto-hscroll auto-vscroll)]))
   (send e/cvs allow-tab-exit #t)
   (send e/cvs set-editor text)
+  (send e/cvs set-canvas-background (make-object color% 223 223 223))
+
+  (define tmp (new editor-canvas%
+                   [parent hpanel]
+                   [label #f]))
+  (send tmp allow-tab-exit #t)
 
   (define btn-clear (new button%
                          [parent hpane]
