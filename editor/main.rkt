@@ -8,10 +8,12 @@
          "options.rkt")
 
 (module+ main
-  (printf "Hello world!\n")
   (parse-options)
   (printf "Configuration: ~a\n" (option-cfgpath))
   (read-configuration)
-  (printf "DB: ~a\n" (config-dbpath))
   (init-gamedb)
+  (printf "~a\n"
+          (with-gamedb
+            (lambda (db)
+              (query db "select \"name\" from \"users\";"))))
   (launch-gui))
