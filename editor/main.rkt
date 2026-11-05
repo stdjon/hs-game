@@ -1,7 +1,10 @@
 #lang racket
 
-(require "configuration.rkt"
+(require db/base
+         "configuration.rkt"
+         "database.rkt"
          "editor.rkt"
+         "gamedb.rkt"
          "options.rkt")
 
 (module+ main
@@ -10,4 +13,5 @@
   (printf "Configuration: ~a\n" (option-cfgpath))
   (read-configuration)
   (printf "DB: ~a\n" (config-dbpath))
+  (init-gamedb)
   (launch-gui))

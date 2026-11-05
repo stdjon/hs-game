@@ -10,6 +10,7 @@
 
   (define frame (new frame%
                      [label "Game Editor"]
+                     [x 240] [y 135]
                      [width 960]
                      [height 540]))
   (when (option-maximized) (send frame maximize #t))
