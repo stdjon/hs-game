@@ -2,25 +2,26 @@
 
 (require "options.rkt"
          "tcp/server.rkt"
+         "ui/top-level-window.rkt"
          "utilities.rkt")
 
 (provide launch-gui)
 
 (define (launch-gui)
 
-  (define frame (new frame%
+  (define tl/win (new top-level-window%
                      [label "Game Editor"]
                      [x 240] [y 135]
                      [width 960]
                      [height 540]))
-  (when (option-maximized) (send frame maximize #t))
+  (when (option-maximized) (send tl/win maximize #t))
 
   (define hpane (new horizontal-pane%
-                     [parent frame]
+                     [parent tl/win]
                      [stretchable-height #f]))
 
   (define vpane (new vertical-pane%
-                     [parent frame]
+                     [parent tl/win]
                     [stretchable-width #t]))
 
   (define text (new text%))
@@ -35,7 +36,7 @@
     (with-unlock-text
       (lambda () (send text insert msg))))
 
-  (define textinput (new text-field%
+  (define command (new text-field%
                          [parent vpane]
                          [label #f]
                          [callback (lambda (tf event)
@@ -44,6 +45,7 @@
                                          (let ([ed (send tf get-editor)])
                                            (text-command (send ed get-text))
                                            (send ed erase)))))]))
+  (send tl/win select-text-field command)
   (define (text-command cmd)
     (printf "Command: ~a\n" cmd))
 
@@ -77,11 +79,11 @@
 
   (define (on-build)
     (define (sp/thr)
-      (send frame set-status-text "Building…")
+      (send tl/win set-status-text "Building…")
       (enable-build-launch #f)
       (build-game insert-text)
       (enable-build-launch #t)
-      (send frame set-status-text "Ready"))
+      (send tl/win set-status-text "Ready"))
     (thread sp/thr))
   (define btn-build (new button%
                          [parent hpane]
@@ -105,7 +107,7 @@
     (send btn-build enable on)
     (send btn-launch enable on))
 
-  (send frame create-status-line)
-  (send frame set-status-text "Ready")
+  (send tl/win create-status-line)
+  (send tl/win set-status-text "Ready")
 
-  (send frame show #t))
+  (send tl/win show #t))
