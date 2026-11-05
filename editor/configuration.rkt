@@ -18,6 +18,7 @@
 
 (define (write-configuration)
   [let* ([port (open-output-file (option-cfgpath) #:exists 'replace)]
-         [yaml (format "database-path: ~a\n" (config-dbpath))])
-    (write-yaml (string->yaml yaml) port #:style 'block)
+         [yaml (make-hash)])
+    (hash-set! yaml "database-path" (config-dbpath))
+    (write-yaml yaml port #:style 'block)
     (close-output-port port)])
