@@ -9,12 +9,17 @@
 
 (module+ main
   (parse-options)
-  (printf "Configuration: ~a\n" (option-cfgpath))
+  (printf "Configuration: ~a\n" (option-config))
   (read-configuration)
+  (read-state)
   (init-gamedb)
   (printf "~a\n"
           (with-gamedb
             (lambda (db)
               (sql-result/s
                 (query db "select \"name\" from \"users\";")))))
-  (launch-gui))
+  (launch-gui
+    (lambda ()
+      (printf "Shutting down…\n")
+      (write-state)
+      (write-configuration))))

@@ -6,8 +6,18 @@
 
 (define top-level-window%
   [class frame%
+    (init-field on-close-callback)
     (super-new)
+
     (define command-field# #f)
+
+    (define/augment (on-close)
+      ; This whole and clause is needed to stop the callback firing twice.
+      ; (Don't understand why…)
+      (when (and (on-close-callback)
+                 (eventspace-shutdown? (current-eventspace)))
+        (on-close-callback))
+      (set! on-close-callback #f))
 
     (define (handle-command-field-event down? up? return?)
       [when command-field#

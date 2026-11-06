@@ -1,7 +1,8 @@
 #lang racket/gui
 
 (require data/double-linked-ring
-         racket/string)
+         racket/string
+         "../configuration.rkt")
 
 (provide command-field%)
 
@@ -14,6 +15,8 @@
 
     (define editor# (send this get-editor))
     (define commands# (ring '()))
+
+    (set-command-history (state-cmd-history))
 
     (define/public (down-event)
       (send editor# erase)
@@ -35,8 +38,22 @@
               (ring-add-next! commands# cmd)
               (begin
                 (ring-next! commands#)
-                (ring-set-current! commands# cmd))))]
+                (ring-set-current! commands# cmd)))
+          (write-history))]
       (send editor# erase))
+
+    (define/public (command-history)
+      (ring-next! commands#)
+      (let ([result (ring->list commands#)])
+        (ring-prev! commands#)
+        result))
+
+    (define/public (set-command-history lst)
+      (set! commands# (ring '()))
+      (map (lambda (l) (ring-add-next! commands# l)) lst))
+
+    (define/public (write-history)
+      (state-cmd-history (command-history)))
 
     ])
 

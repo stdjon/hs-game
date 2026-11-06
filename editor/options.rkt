@@ -3,10 +3,12 @@
 (require racket/cmdline)
 
 (provide parse-options
-         option-cfgpath
+         option-config
+         option-state
          option-maximized)
 
-(define option-cfgpath (make-parameter "config.yaml"))
+(define option-config (make-parameter "config.yaml"))
+(define option-state (make-parameter "editorstate.yaml"))
 (define option-maximized (make-parameter #f))
 
 (define (parse-options)
@@ -15,6 +17,8 @@
     #:once-each
     [("-m" "--maximized") "Launch with maximized window"
                           (option-maximized #t)]
-    [("-c" "--cfgpath") p "Path to configuration file"
-                          (option-cfgpath p)]
+    [("-c" "--config") p "Path to configuration file"
+                        (option-config p)]
+    [("-s" "--state") p "Path to state file"
+                         (option-state p)]
     ))

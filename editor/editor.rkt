@@ -10,13 +10,14 @@
 
 (provide launch-gui)
 
-(define (launch-gui)
+(define (launch-gui on-close)
 
   (define tl/win (new top-level-window%
                       [label "Game Editor"]
                       [x 240] [y 135]
                       [width 960]
-                      [height 540]))
+                      [height 540]
+                      [on-close-callback on-close]))
   (when (option-maximized) (send tl/win maximize #t))
 
   (define hpane (new horizontal-pane%

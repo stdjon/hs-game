@@ -1,5 +1,6 @@
 cabal.project.local
 dist-newstyle
+editorstate.yaml
 tags
 *_stub.h
 *.dep
