@@ -1,7 +1,10 @@
 #lang racket/gui
 
-(require "options.rkt"
+(require db/base
+         "gamedb.rkt"
+         "options.rkt"
          "tcp/server.rkt"
+         "ui/command-field.rkt"
          "ui/top-level-window.rkt"
          "utilities.rkt")
 
@@ -10,10 +13,10 @@
 (define (launch-gui)
 
   (define tl/win (new top-level-window%
-                     [label "Game Editor"]
-                     [x 240] [y 135]
-                     [width 960]
-                     [height 540]))
+                      [label "Game Editor"]
+                      [x 240] [y 135]
+                      [width 960]
+                      [height 540]))
   (when (option-maximized) (send tl/win maximize #t))
 
   (define hpane (new horizontal-pane%
@@ -22,7 +25,7 @@
 
   (define vpane (new vertical-pane%
                      [parent tl/win]
-                    [stretchable-width #t]))
+                     [stretchable-width #t]))
 
   (define text (new text%))
   (send text lock #t)
@@ -36,23 +39,25 @@
     (with-unlock-text
       (lambda () (send text insert msg))))
 
-  (define command (new text-field%
-                         [parent vpane]
-                         [label #f]
-                         [callback (lambda (tf event)
-                                     (let ([ev/type (send event get-event-type)])
-                                       (when (eq? ev/type 'text-field-enter)
-                                         (let ([ed (send tf get-editor)])
-                                           (text-command (send ed get-text))
-                                           (send ed erase)))))]))
-  (send tl/win select-text-field command)
-  (define (text-command cmd)
-    (printf "Command: ~a\n" cmd))
+  (define (command-callback cmd)
+    (printf "Command: \"~a\"\n" cmd)
+    (when (equal? "sql:" (substring cmd 0 4))
+      (let ([rows (with-gamedb
+                    (lambda (db)
+                      (~a (query db (substring cmd 4)) "\n")))])
+        (send (send tmp get-editor) insert rows))))
+
+  (define command (new command-field%
+                       [parent vpane]
+                       [label #f]
+                       [cmd-callback command-callback]))
+  (send tl/win set-command-field! command)
+  (send command focus)
 
   (define hpanel (new horizontal-panel%
-                     [parent vpane]
-                     [border 0]
-                     [stretchable-height #t]))
+                      [parent vpane]
+                      [border 0]
+                      [stretchable-height #t]))
 
   (define e/cvs (new editor-canvas%
                      [parent hpanel]
@@ -62,10 +67,12 @@
   (send e/cvs set-editor text)
   (send e/cvs set-canvas-background (make-object color% 223 223 223))
 
+  (define tmptxt (new text%))
   (define tmp (new editor-canvas%
                    [parent hpanel]
                    [label #f]))
   (send tmp allow-tab-exit #t)
+  (send tmp set-editor tmptxt)
 
   (define btn-clear (new button%
                          [parent hpane]

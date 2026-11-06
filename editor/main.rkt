@@ -15,5 +15,6 @@
   (printf "~a\n"
           (with-gamedb
             (lambda (db)
-              (query db "select \"name\" from \"users\";"))))
+              (rows-result-rows
+                (query db "select \"name\" from \"users\";")))))
   (launch-gui))

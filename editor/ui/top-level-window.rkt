@@ -7,17 +7,28 @@
 (define top-level-window%
   [class frame%
     (super-new)
-    (define text-field# #f)
+    (define command-field# #f)
 
+    (define (handle-command-field-event down? up? return?)
+      [when command-field#
+        (when down? (send command-field# down-event))
+        (when up? (send command-field# up-event))
+        (when return? (send command-field# return-event))])
+
+    ; TODO: This is annoyingly written
     (define/override (on-subwindow-char rcvr evt)
-      (when (eq? text-field# rcvr)
-        (let ([code (send evt get-key-code)])
-          (when (or (eq? code 'down)
-                    (eq? code 'up))
-            (printf "Textfield: ~a\n" code))))
-      (super on-subwindow-char rcvr evt))
+      [if (eq? command-field# rcvr)
+          (let* ([code (send evt get-key-code)]
+                 [down? (eq? code 'down)]
+                 [up? (eq? code 'up)]
+                 [return? (eq? code #\return)]
+                 [should-handle-event? (or down? up? return?)])
+            (if should-handle-event?
+                (handle-command-field-event down? up? return?)
+                (super on-subwindow-char rcvr evt)))
+          (super on-subwindow-char rcvr evt)])
 
-    (define/public (select-text-field tf)
-      (set! text-field# tf))
+    (define/public (set-command-field! cf)
+      (set! command-field# cf))
 
     ])
