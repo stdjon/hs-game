@@ -41,11 +41,14 @@
 
   (define (command-callback cmd)
     (printf "Command: \"~a\"\n" cmd)
-    (when (equal? "sql:" (substring cmd 0 4))
-      (let ([rows (with-gamedb
-                    (lambda (db)
-                      (~a (query db (substring cmd 4)) "\n")))])
-        (send (send tmp get-editor) insert rows))))
+    [with-handlers [(exn:fail? (lambda (e) (printf "EX: ~a\n" e)))]
+      (when (equal? "sql:" (substring cmd 0 4))
+        (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
+               [rows (with-gamedb
+                       (lambda (db)
+                         (with-handlers [(exn:fail:sql? handler)]
+                           (~a (query db (substring cmd 4)) "\n"))))])
+          (send (send tmp get-editor) insert rows)))])
 
   (define command (new command-field%
                        [parent vpane]

@@ -20,7 +20,6 @@
       #f])
 
 (define (sqlite3-pool-lease pool)
-  (define (pred? x) #t)
-  (define (handler v) #f)
-  (with-handlers [(pred? handler)]
+  (define (handler e) (printf "EX: ~a\n" e))
+  (with-handlers [(exn:fail? handler)]
     (connection-pool-lease pool)))

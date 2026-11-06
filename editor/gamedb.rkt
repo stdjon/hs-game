@@ -23,9 +23,13 @@
 
 (define (with-gamedb fn)
   [if (db-pool)
-    (let ([db (sqlite3-pool-lease (db-pool))])
-      (if db
-        (call-with-transaction db (lambda () (fn db)))
-        (raise exn:fail:user "Missing GameDB connection")))
-    (raise exn:fail:user "Missing GameDB pool")])
+      (let ([db (sqlite3-pool-lease (db-pool))])
+        (if db
+            (begin
+              (let ([result (call-with-transaction db (lambda () (fn db)))])
+                (when (connected? db)
+                  (disconnect db))
+                result))
+            (raise exn:fail:user "Missing GameDB connection")))
+      (raise exn:fail:user "Missing GameDB pool")])
 
