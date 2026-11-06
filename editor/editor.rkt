@@ -1,8 +1,7 @@
 #lang racket/gui
 
 (require db/base
-         "database.rkt"
-         "gamedb.rkt"
+         "command-handlers.rkt"
          "options.rkt"
          "tcp/server.rkt"
          "ui/command-field.rkt"
@@ -40,28 +39,13 @@
     (with-unlock-text
       (lambda () (send text insert msg))))
 
-  (define *callback-ns* (make-base-namespace))
-  (define (command-callback cmd)
-    (printf "Command: \"~a\"\n" cmd)
-    (when (> (string-length cmd) 4)
-      (if (equal? "sql:" (substring cmd 0 4))
-          (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
-                 [rows (with-gamedb
-                         (lambda (db)
-                           (with-handlers [(exn:fail:sql? handler)]
-                             (~a (sql-result/s (query db (substring cmd 4))) "\n"))))])
-            (send (send tmp get-editor) insert rows))
-          (if (equal? "scm:" (substring cmd 0 4))
-              (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
-                     [result (~a (eval (call-with-input-string (substring cmd 4) read)
-                                   *callback-ns*) "\n")])
-                (send (send tmp get-editor) insert result))
-              #f))))
-
+  (define (command/out out) (send tmptxt insert out))
   (define command (new command-field%
                        [parent vpane]
                        [label #f]
-                       [cmd-callback command-callback]))
+                       [cmd-callback
+                         (lambda (cmd)
+                           (command-handler cmd command/out))]))
   (send tl/win set-command-field! command)
   (send command focus)
 
