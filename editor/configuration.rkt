@@ -35,10 +35,12 @@
     (write-yaml-file (option-state) yaml)])
 
 (define (read-yaml-file path)
-  [let* ([port (open-input-file path)]
-         [yaml (read-yaml port)])
-    (close-input-port port)
-    (if (yaml? yaml) yaml #f)])
+  [if (file-exists? path)
+      (let* ([port (open-input-file path)]
+             [yaml (read-yaml port)])
+        (close-input-port port)
+        (if (yaml? yaml) yaml #f))
+      #f])
 
 (define (write-yaml-file path yaml)
   [let ([port (open-output-file path #:exists 'replace)])
