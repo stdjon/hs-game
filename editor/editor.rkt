@@ -40,16 +40,23 @@
     (with-unlock-text
       (lambda () (send text insert msg))))
 
+  (define *callback-ns* (make-base-namespace))
   (define (command-callback cmd)
     (printf "Command: \"~a\"\n" cmd)
-    (when (and (> (string-length cmd) 4)
-               (equal? "sql:" (substring cmd 0 4)))
-      (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
-             [rows (with-gamedb
-                     (lambda (db)
-                       (with-handlers [(exn:fail:sql? handler)]
-                         (~a (sql-result/s (query db (substring cmd 4))) "\n"))))])
-        (send (send tmp get-editor) insert rows))))
+    (when (> (string-length cmd) 4)
+      (if (equal? "sql:" (substring cmd 0 4))
+          (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
+                 [rows (with-gamedb
+                         (lambda (db)
+                           (with-handlers [(exn:fail:sql? handler)]
+                             (~a (sql-result/s (query db (substring cmd 4))) "\n"))))])
+            (send (send tmp get-editor) insert rows))
+          (if (equal? "scm:" (substring cmd 0 4))
+              (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
+                     [result (~a (eval (call-with-input-string (substring cmd 4) read)
+                                   *callback-ns*) "\n")])
+                (send (send tmp get-editor) insert result))
+              #f))))
 
   (define command (new command-field%
                        [parent vpane]
