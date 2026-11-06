@@ -1,6 +1,7 @@
 #lang racket/gui
 
 (require db/base
+         "database.rkt"
          "gamedb.rkt"
          "options.rkt"
          "tcp/server.rkt"
@@ -41,14 +42,14 @@
 
   (define (command-callback cmd)
     (printf "Command: \"~a\"\n" cmd)
-    [with-handlers [(exn:fail? (lambda (e) (printf "EX: ~a\n" e)))]
-      (when (equal? "sql:" (substring cmd 0 4))
-        (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
-               [rows (with-gamedb
-                       (lambda (db)
-                         (with-handlers [(exn:fail:sql? handler)]
-                           (~a (query db (substring cmd 4)) "\n"))))])
-          (send (send tmp get-editor) insert rows)))])
+    (when (and (> (string-length cmd) 4)
+               (equal? "sql:" (substring cmd 0 4)))
+      (let* ([handler (lambda (e) (~a "EX: " e "\n"))]
+             [rows (with-gamedb
+                     (lambda (db)
+                       (with-handlers [(exn:fail:sql? handler)]
+                         (~a (sql-result/s (query db (substring cmd 4))) "\n"))))])
+        (send (send tmp get-editor) insert rows))))
 
   (define command (new command-field%
                        [parent vpane]

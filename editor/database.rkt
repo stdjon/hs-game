@@ -5,6 +5,7 @@
 
 (provide sqlite3-pool
          sqlite3-pool-lease
+         sql-result/s
          db-pool)
 
 (define db-pool (make-parameter #f))
@@ -23,3 +24,9 @@
   (define (handler e) (printf "EX: ~a\n" e))
   (with-handlers [(exn:fail? handler)]
     (connection-pool-lease pool)))
+
+(define (sql-result/s sql)
+  (if (simple-result? sql)
+      (simple-result-info sql)
+      (when (rows-result? sql)
+        (rows-result-rows sql))))
