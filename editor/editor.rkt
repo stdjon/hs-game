@@ -1,7 +1,6 @@
 #lang racket/gui
 
-(require db/base
-         "command-handlers.rkt"
+(require "command-handlers.rkt"
          "options.rkt"
          "tcp/server.rkt"
          "ui/command-field.rkt"
