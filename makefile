@@ -1,15 +1,18 @@
-.PHONY: all clean edit editor format nuklear run runtime sdl tags
+.PHONY: all clean edit editor editor-clean format
+.PHONY: nuklear run runtime runtime-clean sdl tags
 
 EDITOR_MAIN:=editor/main.rkt
 
 all: editor runtime
 
-clean:
-	rm -rf editor/compiled
-	cabal v2-clean
+clean: editor-clean runtime-clean
 
 editor: $(EDITOR_MAIN)
 	raco make $<
+
+editor-clean:
+	rm -rf editor/compiled
+	rm -rf editor/*/compiled
 
 edit: editor
 	racket $(EDITOR_MAIN) $_
@@ -34,6 +37,9 @@ sdl:
 	cabal v2-build sdl
 	@echo Leaving directory
 endif
+
+runtime-clean:
+	cabal v2-clean
 
 run: runtime
 	cabal v2-run runtime -- $_
