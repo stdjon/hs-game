@@ -5,10 +5,13 @@
          "database.rkt")
 
 (provide init-gamedb
-         with-gamedb)
+         with-gamedb
+         gamedb-pool)
+
+(define gamedb-pool (make-parameter #f))
 
 (define (init-gamedb)
-  (db-pool (sqlite3-pool (config-dbpath)))
+  (gamedb-pool (sqlite3-pool (config-dbpath)))
   [with-gamedb
     (lambda (db)
       ; TODO temporary/example table/data...
@@ -22,14 +25,5 @@
             db "insert into \"users\" (\"name\") values (\"bob\");"))))])
 
 (define (with-gamedb fn)
-  [if (db-pool)
-      (let ([db (sqlite3-pool-lease (db-pool))])
-        (if db
-            (begin
-              (let ([result (call-with-transaction db (lambda () (fn db)))])
-                (when (connected? db)
-                  (disconnect db))
-                result))
-            (raise exn:fail:user "Missing GameDB connection")))
-      (raise exn:fail:user "Missing GameDB pool")])
+  (with-sqlite3-pool (gamedb-pool) fn))
 

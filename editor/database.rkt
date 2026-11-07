@@ -5,10 +5,8 @@
 
 (provide sqlite3-pool
          sqlite3-pool-lease
-         sql-result/s
-         db-pool)
-
-(define db-pool (make-parameter #f))
+         with-sqlite3-pool
+         sql-result/s)
 
 (define (sqlite3-pool path)
   [if (sqlite3-available?)
@@ -24,6 +22,18 @@
   (define (handler e) (printf "EX: ~a\n" e))
   (with-handlers [(exn:fail? handler)]
     (connection-pool-lease pool)))
+
+(define (with-sqlite3-pool pool fn)
+  (if pool
+      (let ([db (sqlite3-pool-lease pool)])
+        (if db
+            (begin
+              (let ([result (call-with-transaction db (lambda () (fn db)))])
+                (when (connected? db)
+                  (disconnect db))
+                result))
+            (raise exn:fail "Missing DB connection")))
+      (raise exn:fail "Missing DB pool")))
 
 (define (sql-result/s sql)
   (if (simple-result? sql)
