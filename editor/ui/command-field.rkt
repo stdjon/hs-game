@@ -27,12 +27,16 @@
 
     (define/public (down-event)
       (send editor# erase)
-      (when (<= command-pos# command-count#)
-        (if (< command-pos# command-count#)
-            (begin
-              (set! command-pos# (+ command-pos# 1))
-              (send editor# insert (vector-ref commands# command-pos#)))
-            (send editor# insert ""))))
+      [when (<= command-pos# command-count#)
+        (send editor# insert
+              (if (< command-pos# command-count#)
+                  (begin
+                    (when (< command-pos# *command-history-length*)
+                      (set! command-pos# (+ command-pos# 1))
+                      (if (< command-pos# *command-history-length*)
+                          (vector-ref commands# command-pos#)
+                          "")))
+                  ""))])
 
     (define/public (return-event)
       [let ([cmd (string-normalize-spaces (send editor# get-text))])
