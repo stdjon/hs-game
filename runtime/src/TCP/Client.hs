@@ -8,7 +8,7 @@
 module TCP.Client (
     ConnectTCPE,
     runConnectTCPE,
-    connectTCP
+    connectTCP,
 ) where
 
 import TCP.Packet
