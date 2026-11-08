@@ -15,11 +15,17 @@ import SDL
 
 import Control.Exception (bracket, bracket_)
 import Control.Monad (unless, void, when)
+import Control.Monad.Extra (whenM)
 import Control.Monad.IO.Class ()
 import Control.Monad.Managed
+import Control.Monad.Trans.State.Lazy (StateT, evalStateT, gets)
 import Data.IORef (IORef, newIORef, readIORef)
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
+
+newtype AppState = AppState {
+    showDemo :: IORef Bool
+}
 
 loadFont :: String -> IO Font
 loadFont path =
@@ -56,12 +62,13 @@ runEditor = do
         managed_ $ bracket_ openGL3Init openGL3Shutdown
 
         liftIO $ do
-            ref <- newIORef False
-            loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
-                >>= \f -> mainLoop window f ref
+            ioref <- newIORef False
+            let appState = AppState ioref
+            font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
+            evalStateT (mainLoop window font) appState
 
-mainLoop :: Window -> Font -> IORef Bool -> IO ()
-mainLoop window font ref = unlessQuit $ do
+mainLoop :: Window -> Font -> StateT AppState IO ()
+mainLoop window font = unlessQuit $ do
     -- Tell ImGui we're starting a new frame
     openGL3NewFrame
     sdl2NewFrame
@@ -70,32 +77,33 @@ mainLoop window font ref = unlessQuit $ do
     newFrame
 
     -- Build the GUI
-    withMainMenuBarOpen $ do
-        withMenuOpen "File" $ do
-            menuItem "New…" >>= \m ->
-                when m $ putStrLn "New…"
-            menuItem "Open…" >>= \m ->
-                when m $ putStrLn "Open…"
-        withMenuOpen "Edit" $ do
-            menuItem "Cut" >>= \m ->
-                when m $ putStrLn "Cut"
-            menuItem "Copy" >>= \m ->
-                when m $ putStrLn "Copy"
-            menuItem "Paste" >>= \m ->
-                when m $ putStrLn "Paste"
+    ref <- gets showDemo
+    liftIO $ withFullscreen $ do
+        withMainMenuBarOpen $ do
+            withMenuOpen "File" $ do
+                menuItem "New…" >>= \m ->
+                    when m $ putStrLn  "New…"
+                menuItem "Open…" >>= \m ->
+                    when m $ putStrLn  "Open…"
+            withMenuOpen "Edit" $ do
+                menuItem "Cut" >>= \m ->
+                    when m $ putStrLn  "Cut"
+                menuItem "Copy" >>= \m ->
+                    when m $ putStrLn  "Copy"
+                menuItem "Paste" >>= \m ->
+                    when m $ putStrLn  "Paste"
 
-    withWindowOpen "Hello, ImGui!" $ do
         -- Add a text widget
+        text "" -- empty text widget under the main menu
         text "Hello, ImGui!"
 
-        -- Add a button widget, and call 'putStrLn' when it's clicked
+        -- Add a button widget, and call 'putStrLn ' when it's clicked
         button "Clickety Click" >>= \clicked ->
-            when clicked $ putStrLn "Ow!"
+            when clicked $ liftIO $ putStrLn  "Ow!"
 
         void $ checkbox "Show Demo" ref
         -- Show the ImGui demo window
-        flag <- readIORef ref
-        when flag showDemoWindow
+        whenM (readIORef ref) showDemoWindow
 
     popFont
 
@@ -105,7 +113,7 @@ mainLoop window font ref = unlessQuit $ do
     openGL3RenderDrawData =<< getDrawData
 
     glSwapWindow window
-    mainLoop window font ref
+    mainLoop window font
   where
     -- Process the event loop
     unlessQuit action = do
@@ -114,7 +122,6 @@ mainLoop window font ref = unlessQuit $ do
 
     gotQuitEvent = do
         ev <- pollEventWithImGui
-
         case ev of
             Nothing ->
                 return False
