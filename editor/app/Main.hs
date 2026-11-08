@@ -6,6 +6,7 @@ import DearImGui
 import DearImGui.OpenGL3
 import qualified DearImGui.Raw as Raw
 import DearImGui.Raw.Font
+import DearImGui.Raw.Font.Config
 import DearImGui.SDL
 import DearImGui.SDL.OpenGL
 
@@ -13,9 +14,17 @@ import Graphics.GL
 import SDL
 
 import Control.Exception (bracket, bracket_)
-import Control.Monad (unless, when)
+import Control.Monad (unless, void, when)
 import Control.Monad.IO.Class ()
 import Control.Monad.Managed
+import Data.IORef (IORef, newIORef, readIORef)
+import Foreign.C.String (withCString)
+import Foreign.Ptr (nullPtr)
+
+loadFont :: String -> IO Font
+loadFont path =
+    withCString path $ \cstr ->
+        addFontFromFileTTF cstr 30 $ FontConfig nullPtr
 
 main :: IO ()
 main = do
@@ -46,17 +55,18 @@ main = do
         -- Initialize ImGui's OpenGL backend
         managed_ $ bracket_ openGL3Init openGL3Shutdown
 
-        liftIO $ mainLoop window
+        liftIO $ do
+            ref <- newIORef False
+            loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
+                >>= \f -> mainLoop window f ref
 
-mainLoop :: Window -> IO ()
-mainLoop window = unlessQuit $ do
+mainLoop :: Window -> Font -> IORef Bool -> IO ()
+mainLoop window font ref = unlessQuit $ do
     -- Tell ImGui we're starting a new frame
     openGL3NewFrame
     sdl2NewFrame
 
-    font <- addFontDefaultVector
     pushFontWithSize font 30
-
     newFrame
 
     -- Build the GUI
@@ -68,8 +78,10 @@ mainLoop window = unlessQuit $ do
         button "Clickety Click" >>= \clicked ->
             when clicked $ putStrLn "Ow!"
 
-    -- Show the ImGui demo window
-    showDemoWindow
+        void $ checkbox "Show Demo" ref
+        -- Show the ImGui demo window
+        flag <- readIORef ref
+        when flag showDemoWindow
 
     popFont
 
@@ -79,7 +91,7 @@ mainLoop window = unlessQuit $ do
     openGL3RenderDrawData =<< getDrawData
 
     glSwapWindow window
-    mainLoop window
+    mainLoop window font ref
   where
     -- Process the event loop
     unlessQuit action = do
