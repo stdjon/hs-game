@@ -5,6 +5,7 @@ module Main (main) where
 import DearImGui
 import DearImGui.OpenGL3
 import qualified DearImGui.Raw as Raw
+import DearImGui.Raw.Font
 import DearImGui.SDL
 import DearImGui.SDL.OpenGL
 
@@ -52,21 +53,25 @@ mainLoop window = unlessQuit $ do
     -- Tell ImGui we're starting a new frame
     openGL3NewFrame
     sdl2NewFrame
+
+    font <- addFontDefaultVector
+    pushFontWithSize font 30
+
     newFrame
 
     -- Build the GUI
-    withFontSize 30 $ do
-        withWindowOpen "Hello, ImGui!" $ do
-            -- Add a text widget
-            text "Hello, ImGui!"
+    withWindowOpen "Hello, ImGui!" $ do
+        -- Add a text widget
+        text "Hello, ImGui!"
 
-            -- Add a button widget, and call 'putStrLn' when it's clicked
-            button "Clickety Click" >>= \clicked ->
-                when clicked $ putStrLn "Ow!"
+        -- Add a button widget, and call 'putStrLn' when it's clicked
+        button "Clickety Click" >>= \clicked ->
+            when clicked $ putStrLn "Ow!"
 
     -- Show the ImGui demo window
-    withFontSize 30 $ do
-        showDemoWindow
+    showDemoWindow
+
+    popFont
 
     -- Render
     glClear GL_COLOR_BUFFER_BIT
