@@ -7,7 +7,7 @@ else
 all: editor runtime
 # We want QuickFix to work when building from inside Vim.
 editor:
-	@echo Entering directory $(abspath runtime)
+	@echo Entering directory $(abspath editor)
 	cabal v2-build editor
 	@echo Leaving directory
 
