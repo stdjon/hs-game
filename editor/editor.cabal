@@ -75,7 +75,9 @@ library
         Editor,
 
     -- Modules included in this library but not exported.
-    -- other-modules:
+    other-modules:
+        Editor.AppState,
+        Editor.Process,
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
