@@ -67,7 +67,8 @@ library
     import: depends, warnings
 
     -- Modules exported by the library.
-    exposed-modules:  MyLib
+    exposed-modules:
+        Editor,
 
     -- Modules included in this library but not exported.
     -- other-modules:
@@ -99,7 +100,7 @@ executable editor
 
     -- Other library packages from which modules are imported.
     build-depends:
-        editor
+        editor,
 
     -- Directories containing source files.
     hs-source-dirs:   app
