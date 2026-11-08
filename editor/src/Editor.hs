@@ -3,6 +3,7 @@
 module Editor (runEditor) where
 
 import DearImGui
+import DearImGui.Internal.Text (pack)
 import DearImGui.OpenGL3
 import qualified DearImGui.Raw as Raw
 import DearImGui.Raw.Font
@@ -11,26 +12,35 @@ import DearImGui.SDL
 import DearImGui.SDL.OpenGL
 
 import Graphics.GL
-import SDL
+import SDL hiding (get)
 
 import Control.Exception (bracket, bracket_)
-import Control.Monad (unless, void, when)
-import Control.Monad.Extra (whenM)
+import Control.Monad (forM_, unless, void, when)
+import Control.Monad.Extra (ifM, whenM)
 import Control.Monad.IO.Class ()
 import Control.Monad.Managed
-import Control.Monad.Trans.State.Lazy (StateT, evalStateT, gets)
+import Control.Monad.Trans.State.Lazy (StateT, evalStateT, get, gets)
 import Data.IORef (IORef, newIORef, readIORef)
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
 
-newtype AppState = AppState {
-    showDemo :: IORef Bool
+data AppState = AppState {
+    showDemo :: IORef Bool,
+    maximized :: IORef Bool,
+    logs :: IORef [String]
 }
+
+newAppState :: IO AppState
+newAppState = do
+    showDemo' <- newIORef False
+    maximized' <- newIORef True
+    logs' <- newIORef ["a", "b", "c", "d", "e"]
+    return $ AppState showDemo' maximized' logs'
 
 loadFont :: String -> IO Font
 loadFont path =
     withCString path $ \cstr ->
-        addFontFromFileTTF cstr 30 $ FontConfig nullPtr
+        addFontFromFileTTF cstr 24 $ FontConfig nullPtr
 
 runEditor :: IO ()
 runEditor = do
@@ -40,7 +50,7 @@ runEditor = do
     runManaged $ do
         -- Create a window using SDL; as we're using OpenGL, we enable OpenGL too
         window <- do
-            let title = "Hello, Dear ImGui!"
+            let title = "Game Editor"
             let config =
                     defaultWindow {
                         windowGraphicsContext = OpenGLContext defaultOpenGL,
@@ -62,10 +72,36 @@ runEditor = do
         managed_ $ bracket_ openGL3Init openGL3Shutdown
 
         liftIO $ do
-            ioref <- newIORef False
-            let appState = AppState ioref
+            appState <- newAppState
             font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
             evalStateT (mainLoop window font) appState
+
+mainMenu :: Window -> StateT AppState IO ()
+mainMenu window = do
+    maximize <- gets maximized
+    liftIO $ do
+        withMainMenuBarOpen $ do
+            withMenuOpen "Game" $ do
+                menuItem "Build" >>= \m ->
+                    when m $ putStrLn "Build"
+                menuItem "Launch" >>= \m ->
+                    when m $ putStrLn "Launch"
+            -- separator
+            text "    "
+            -- separator
+            checkbox "Maximized" maximize >>= \change -> do
+                when change $ do
+                    windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
+                    setWindowMode window windowMode'
+
+logWindow :: StateT AppState IO ()
+logWindow = do
+    logRef <- gets logs
+    liftIO $ do
+        ls <- readIORef logRef
+        withWindowOpen "Log" $ do
+            forM_ ls $ \l ->
+                text (pack l)
 
 mainLoop :: Window -> Font -> StateT AppState IO ()
 mainLoop window font = unlessQuit $ do
@@ -78,32 +114,21 @@ mainLoop window font = unlessQuit $ do
 
     -- Build the GUI
     ref <- gets showDemo
+    appState <- get
     liftIO $ withFullscreen $ do
-        withMainMenuBarOpen $ do
-            withMenuOpen "File" $ do
-                menuItem "New…" >>= \m ->
-                    when m $ putStrLn  "New…"
-                menuItem "Open…" >>= \m ->
-                    when m $ putStrLn  "Open…"
-            withMenuOpen "Edit" $ do
-                menuItem "Cut" >>= \m ->
-                    when m $ putStrLn  "Cut"
-                menuItem "Copy" >>= \m ->
-                    when m $ putStrLn  "Copy"
-                menuItem "Paste" >>= \m ->
-                    when m $ putStrLn  "Paste"
-
+        evalStateT (mainMenu window) appState
         -- Add a text widget
         text "" -- empty text widget under the main menu
-        text "Hello, ImGui!"
+        text "Game Editor"
 
         -- Add a button widget, and call 'putStrLn ' when it's clicked
-        button "Clickety Click" >>= \clicked ->
-            when clicked $ liftIO $ putStrLn  "Ow!"
+        -- button "Clickety Click" >>= \clicked ->
+        -- when clicked $ putStrLn "Ow!"
 
         void $ checkbox "Show Demo" ref
         -- Show the ImGui demo window
         whenM (readIORef ref) showDemoWindow
+    logWindow
 
     popFont
 
@@ -130,4 +155,3 @@ mainLoop window font = unlessQuit $ do
 
     isQuit event =
         eventPayload event == QuitEvent
-
