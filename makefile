@@ -1,30 +1,19 @@
-.PHONY: all clean edit editor editor-clean format
-.PHONY: nuklear run runtime runtime-clean sdl tags
-
-EDITOR_MAIN:=editor/main.rkt
-
-all: editor runtime
-
-clean: editor-clean runtime-clean
-
-editor: $(EDITOR_MAIN)
-	raco make $<
-
-editor-clean:
-	rm -rf editor/compiled
-	rm -rf editor/*/compiled
-
-edit: editor
-	racket $(EDITOR_MAIN) $_
+.PHONY: all clean edit editor format nuklear run runtime sdl tags
 
 ifeq ($(VIM),)
-runtime:
+all:
 	cabal v2-build all
 else
+all: editor runtime
 # We want QuickFix to work when building from inside Vim.
+editor:
+	@echo Entering directory $(abspath runtime)
+	cabal v2-build editor
+	@echo Leaving directory
+
 runtime: nuklear sdl
 	@echo Entering directory $(abspath runtime)
-	cabal v2-build all
+	cabal v2-build runtime
 	@echo Leaving directory
 
 nuklear:
@@ -38,14 +27,17 @@ sdl:
 	@echo Leaving directory
 endif
 
-runtime-clean:
-	cabal v2-clean
+clean:
+	cabal v2-clean all
 
-run: runtime
+edit: all
+	cabal v2-run editor -- $_
+
+run: all
 	cabal v2-run runtime -- $_
 
 format:
-	fourmolu -i libraries runtime
+	fourmolu -i editor libraries runtime
 
 tags:
 	fast-tags --nomerge -R .

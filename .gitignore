@@ -1,6 +1,7 @@
 cabal.project.local
 dist-newstyle
 editorstate.yaml
+imgui.ini
 tags
 *_stub.h
 *.dep
