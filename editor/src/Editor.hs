@@ -66,7 +66,7 @@ mainLoop window font ref = unlessQuit $ do
     openGL3NewFrame
     sdl2NewFrame
 
-    pushFontWithSize font 30
+    pushFont font
     newFrame
 
     -- Build the GUI
