@@ -13,7 +13,7 @@ import DearImGui.SDL.OpenGL
 import Graphics.GL
 import SDL hiding (get)
 
-import Control.Concurrent (threadDelay)
+import Control.Concurrent (ThreadId, forkIO, threadDelay)
 import Control.Exception (bracket, bracket_, catch)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
@@ -62,7 +62,6 @@ guiLog l = do
     let newData = take 64 $ l : ls
     liftIO $ writeIORef logRef newData
 
-
 myHReady :: Handle -> AppStateT' Bool
 myHReady h = liftIO $ catch (hReady h) $ do
     \e -> if isEOFError e then return False else ioError e
@@ -80,23 +79,25 @@ manageProc h out err = do
     getLines out
     getLines err
     appState <- get
-    liftIO $ getProcessExitCode h
-        >>= maybe
-            ( do
-                threadDelay 250000
-                evalStateT (manageProc h out err) appState
-            )
-            return
+    liftIO $
+        getProcessExitCode h
+            >>= maybe
+                ( do
+                    threadDelay 250000
+                    evalStateT (manageProc h out err) appState
+                )
+                return
 
 createNewProcess :: CreateProcess -> String -> String -> String -> AppState'
 createNewProcess prc startStr successStr failStr = do
     guiLog startStr
     (_i, o, e, h) <-
-        liftIO $ createProcess
-            prc {
-                std_err = CreatePipe,
-                std_out = CreatePipe
-            }
+        liftIO $
+            createProcess
+                prc {
+                    std_err = CreatePipe,
+                    std_out = CreatePipe
+                }
     case (o, e) of
         (Just out, Just err) -> do
             result <- manageProc h out err
@@ -104,21 +105,35 @@ createNewProcess prc startStr successStr failStr = do
             guiLog $ if success then successStr else failStr
         _ -> return ()
 
-buildGame :: AppState'
-buildGame = do
-    createNewProcess
-        (proc "cabal" ["build", "runtime"])
-        "Building game!"
-        "Build succeeded."
-        "Build failed."
+createNewProcess' ::
+    CreateProcess -> String -> String -> String -> AppState -> IO ()
+createNewProcess' prc startStr successStr failStr appState =
+    liftIO $
+        evalStateT (createNewProcess prc startStr successStr failStr) appState
 
-launchGame :: AppState'
+buildGame :: AppStateT' ThreadId
+buildGame = do
+    appState <- get
+    liftIO
+        $ forkIO
+        $ createNewProcess'
+            (proc "cabal" ["build", "runtime"])
+            "Building game!"
+            "Build succeeded."
+            "Build failed."
+            appState
+
+launchGame :: AppStateT' ThreadId
 launchGame = do
-    createNewProcess
-        (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
-        "Launching game!"
-        "Launch succeeded."
-        "Launch failed."
+    appState <- get
+    liftIO
+        $ forkIO
+        $ createNewProcess'
+            (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
+            "Launching game!"
+            "Launch succeeded."
+            "Launch failed."
+            appState
 
 loadFont :: String -> IO Font
 loadFont path =
@@ -169,11 +184,11 @@ mainMenu window = do
                 menuItem "Build" >>= \m ->
                     when m $ do
                         putStrLn "Build"
-                        evalStateT buildGame appState
+                        void $ evalStateT buildGame appState
                 menuItem "Launch" >>= \m ->
                     when m $ do
                         putStrLn "Launch"
-                        evalStateT launchGame appState
+                        void $ evalStateT launchGame appState
             -- separator
             text "    "
             -- separator
