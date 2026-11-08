@@ -3,7 +3,6 @@
 module Editor (runEditor) where
 
 import DearImGui
-import DearImGui.Internal.Text (pack)
 import DearImGui.OpenGL3
 import qualified DearImGui.Raw as Raw
 import DearImGui.Raw.Font
@@ -14,15 +13,31 @@ import DearImGui.SDL.OpenGL
 import Graphics.GL
 import SDL hiding (get)
 
-import Control.Exception (bracket, bracket_)
+import Control.Concurrent (threadDelay)
+import Control.Exception (bracket, bracket_, catch)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
 import Control.Monad.IO.Class ()
 import Control.Monad.Managed
 import Control.Monad.Trans.State.Lazy (StateT, evalStateT, get, gets)
-import Data.IORef (IORef, newIORef, readIORef)
+import Data.IORef (IORef, newIORef, readIORef, writeIORef)
+import Data.Text (pack, unpack)
+import Data.Text.IO (hGetLine)
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
+import System.Exit (ExitCode (..))
+import System.IO (Handle, hReady)
+import System.IO.Error (isEOFError)
+import System.Process (
+    CreateProcess,
+    ProcessHandle,
+    StdStream (CreatePipe),
+    createProcess,
+    getProcessExitCode,
+    proc,
+    std_err,
+    std_out,
+ )
 
 data AppState = AppState {
     showDemo :: IORef Bool,
@@ -30,12 +45,80 @@ data AppState = AppState {
     logs :: IORef [String]
 }
 
+type AppState' = StateT AppState IO ()
+type AppStateT' a = StateT AppState IO a
+
 newAppState :: IO AppState
 newAppState = do
     showDemo' <- newIORef False
     maximized' <- newIORef True
-    logs' <- newIORef ["a", "b", "c", "d", "e"]
+    logs' <- newIORef []
     return $ AppState showDemo' maximized' logs'
+
+guiLog :: String -> AppState'
+guiLog l = do
+    logRef <- gets logs
+    ls <- liftIO $ readIORef logRef
+    let newData = take 64 $ l : ls
+    liftIO $ writeIORef logRef newData
+
+
+myHReady :: Handle -> AppStateT' Bool
+myHReady h = liftIO $ catch (hReady h) $ do
+    \e -> if isEOFError e then return False else ioError e
+
+getLines :: Handle -> AppState'
+getLines h = do
+    ready <- myHReady h
+    when ready $ do
+        line <- liftIO $ hGetLine h
+        guiLog $ unpack line
+        getLines h
+
+manageProc :: ProcessHandle -> Handle -> Handle -> AppStateT' ExitCode
+manageProc h out err = do
+    getLines out
+    getLines err
+    appState <- get
+    liftIO $ getProcessExitCode h
+        >>= maybe
+            ( do
+                threadDelay 250000
+                evalStateT (manageProc h out err) appState
+            )
+            return
+
+createNewProcess :: CreateProcess -> String -> String -> String -> AppState'
+createNewProcess prc startStr successStr failStr = do
+    guiLog startStr
+    (_i, o, e, h) <-
+        liftIO $ createProcess
+            prc {
+                std_err = CreatePipe,
+                std_out = CreatePipe
+            }
+    case (o, e) of
+        (Just out, Just err) -> do
+            result <- manageProc h out err
+            let success = result == ExitSuccess
+            guiLog $ if success then successStr else failStr
+        _ -> return ()
+
+buildGame :: AppState'
+buildGame = do
+    createNewProcess
+        (proc "cabal" ["build", "runtime"])
+        "Building game!"
+        "Build succeeded."
+        "Build failed."
+
+launchGame :: AppState'
+launchGame = do
+    createNewProcess
+        (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
+        "Launching game!"
+        "Launch succeeded."
+        "Launch failed."
 
 loadFont :: String -> IO Font
 loadFont path =
@@ -76,16 +159,21 @@ runEditor = do
             font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
             evalStateT (mainLoop window font) appState
 
-mainMenu :: Window -> StateT AppState IO ()
+mainMenu :: Window -> AppState'
 mainMenu window = do
     maximize <- gets maximized
+    appState <- get
     liftIO $ do
         withMainMenuBarOpen $ do
             withMenuOpen "Game" $ do
                 menuItem "Build" >>= \m ->
-                    when m $ putStrLn "Build"
+                    when m $ do
+                        putStrLn "Build"
+                        evalStateT buildGame appState
                 menuItem "Launch" >>= \m ->
-                    when m $ putStrLn "Launch"
+                    when m $ do
+                        putStrLn "Launch"
+                        evalStateT launchGame appState
             -- separator
             text "    "
             -- separator
@@ -94,16 +182,15 @@ mainMenu window = do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
 
-logWindow :: StateT AppState IO ()
+logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
     liftIO $ do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
-            forM_ ls $ \l ->
-                text (pack l)
+            forM_ (reverse ls) $ \l -> text (pack l)
 
-mainLoop :: Window -> Font -> StateT AppState IO ()
+mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessQuit $ do
     -- Tell ImGui we're starting a new frame
     openGL3NewFrame
