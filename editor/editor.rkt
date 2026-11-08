@@ -39,13 +39,12 @@
     (with-unlock-text
       (lambda () (send text insert msg))))
 
-  (define (command/out out) (send tmptxt insert out))
   (define command (new command-field%
                        [parent vpane]
                        [label #f]
                        [cmd-callback
                          (lambda (cmd)
-                           (command-handler cmd command/out))]))
+                           (command-handler cmd insert-text))]))
   (send tl/win set-command-field! command)
   (send command focus)
 
@@ -62,12 +61,14 @@
   (send e/cvs set-editor text)
   (send e/cvs set-canvas-background (make-object color% 223 223 223))
 
-  (define tmptxt (new text%))
-  (define tmp (new editor-canvas%
-                   [parent hpanel]
-                   [label #f]))
-  (send tmp allow-tab-exit #t)
-  (send tmp set-editor tmptxt)
+  (define vpane2 (new vertical-pane%
+                      [parent hpanel]
+                      [stretchable-width #f]))
+
+  (define combo1 (new combo-field%
+                      [parent vpane2]
+                      [label #f]
+                      [choices '("a" "b" "c")]))
 
   (define btn-clear (new button%
                          [parent hpane]
