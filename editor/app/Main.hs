@@ -42,6 +42,7 @@ main = do
                         -- windowInitialSize = V2 1880 1040
                     }
             managed $ bracket (createWindow title config) destroyWindow
+        setWindowMode window Maximized
 
         -- Create an OpenGL context
         glContext <- managed $ bracket (glCreateContext window) glDeleteContext
@@ -70,6 +71,20 @@ mainLoop window font ref = unlessQuit $ do
     newFrame
 
     -- Build the GUI
+    withMainMenuBarOpen $ do
+        withMenuOpen "File" $ do
+            menuItem "New…" >>= \m ->
+                when m $ putStrLn "New…"
+            menuItem "Open…" >>= \m ->
+                when m $ putStrLn "Open…"
+        withMenuOpen "Edit" $ do
+            menuItem "Cut" >>= \m ->
+                when m $ putStrLn "Cut"
+            menuItem "Copy" >>= \m ->
+                when m $ putStrLn "Copy"
+            menuItem "Paste" >>= \m ->
+                when m $ putStrLn "Paste"
+
     withWindowOpen "Hello, ImGui!" $ do
         -- Add a text widget
         text "Hello, ImGui!"
