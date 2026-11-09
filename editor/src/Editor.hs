@@ -5,6 +5,7 @@ module Editor (runEditor) where
 
 import Editor.AppState
 import Editor.Process
+import Editor.Win32Clipboard (win32SetClipboardData)
 
 import DearImGui
 import DearImGui.OpenGL3
@@ -23,10 +24,12 @@ import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
 import Control.Monad.Managed
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
+import Data.Foldable (toList)
 import Data.IORef (readIORef, writeIORef)
+import Data.List (intercalate)
 import qualified Data.Sequence as DS
 import Data.Text (pack)
-import Foreign.C.String (withCString)
+import Foreign.C.String (withCString, withCStringLen)
 import Foreign.Ptr (nullPtr)
 import System.Process (proc)
 
@@ -130,6 +133,12 @@ mainMenu window = do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
 
+copyLogStrings :: DS.Seq String -> IO ()
+copyLogStrings ls =
+    let string = intercalate "\n" (toList ls) <> "\n"
+    -- TODO: would be nice to support non-Win32 systems here too…
+    in withCStringLen string $ uncurry win32SetClipboardData
+
 logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
@@ -146,7 +155,7 @@ logWindow = do
                 when clicked $ writeIORef logRef DS.empty
             sameLine
             button "Copy" >>= \clicked ->
-                when clicked $ openPopup "TBD"
+                when clicked $ copyLogStrings ls
             forM_ ls $ \l -> text (pack l)
 
 buttonsWindow :: AppState'

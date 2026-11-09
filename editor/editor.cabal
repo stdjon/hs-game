@@ -79,12 +79,17 @@ library
     other-modules:
         Editor.AppState,
         Editor.Process,
+        Editor.Win32Clipboard,
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
     build-depends:
+
+    c-sources: cbits/win32_clipboard_helper.c
+    include-dirs: include
+    includes: win32_clipboard_helper.h
 
     -- Directories containing source files.
     hs-source-dirs:   src
