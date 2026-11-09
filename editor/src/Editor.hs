@@ -6,6 +6,7 @@ module Editor (runEditor) where
 import DB.Database
 import DB.Schema
 import Editor.AppState
+import Editor.Configuration
 import Editor.Options
 import Editor.Process
 import Editor.Win32Clipboard (win32SetClipboardData)
@@ -177,13 +178,15 @@ logWindow = do
 
 dbWindow :: AppState'
 dbWindow = do
+    dbpath <- cfgDatabasePath <$> gets configuration
     db <- gets database
     liftIO $
         flip runReaderT db $
             withWindowOpen "DB" $ do
+                text $ "DB: " <> dbpath
                 sql <- runDB query
                 forM_ sql $ \v ->
-                    text $ pack (usersName $ entityVal v)
+                    bulletText $ pack (usersName $ entityVal v)
   where
     query :: DBAction [Entity Users]
     query = rawSql "select * from \"users\";" []
