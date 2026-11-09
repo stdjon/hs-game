@@ -27,6 +27,7 @@ import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
 import Control.Monad.Managed
+import Control.Monad.Trans.Reader (runReaderT)
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
 import Data.Foldable (toList)
 import Data.IORef (readIORef, writeIORef)
@@ -176,16 +177,15 @@ logWindow = do
 
 dbWindow :: AppState'
 dbWindow = do
-    -- appState <- get
     db <- gets database
-    liftIO $ withWindowOpen "DB" $ do
-        sql <- runDB' db query
-        forM_ sql $ \v ->
-            text $ pack (usersName $ entityVal v)
+    liftIO $ flip runReaderT db $
+        withWindowOpen "DB" $ do
+            sql <- runDB query
+            forM_ sql $ \v ->
+                text $ pack (usersName $ entityVal v)
   where
     query :: DBAction [Entity Users]
     query = rawSql "select * from \"users\";" [] -- [PersistText "users"]
-
 
 buttonsWindow :: AppState'
 buttonsWindow = do
