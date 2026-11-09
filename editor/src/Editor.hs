@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE PatternSynonyms #-}
 
 module Editor (runEditor) where
 
@@ -20,20 +21,25 @@ import Control.Concurrent (forkIO)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
-import Control.Monad.IO.Class ()
 import Control.Monad.Managed
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
 import Data.IORef (readIORef, writeIORef)
+import qualified Data.Sequence as DS
 import Data.Text (pack)
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
 import System.Process (proc)
 
+pattern GUI_LOG_LEN :: Int
+pattern GUI_LOG_LEN = 64
+
 guiLog :: String -> AppState'
 guiLog l = do
     logRef <- gets logs
     ls <- liftIO $ readIORef logRef
-    let newData = take 64 $ l : ls
+    -- 'DS.drop dropCount' could be 'DS.takeR GUI_LOG_LEN' with containers 0.8.1
+    let dropCount = DS.length ls - GUI_LOG_LEN
+        newData = DS.drop dropCount $ ls DS.|> l
     liftIO $ writeIORef logRef newData
 
 buildGame :: AppState -> IO ()
@@ -131,8 +137,8 @@ logWindow = do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
             button "Clear" >>= \clicked ->
-                when clicked $ writeIORef logRef []
-            forM_ (reverse ls) $ \l -> text (pack l)
+                when clicked $ writeIORef logRef DS.empty
+            forM_ ls $ \l -> text (pack l)
 
 buttonsWindow :: AppState'
 buttonsWindow = do

@@ -58,6 +58,7 @@ common depends
     build-depends:
         OpenGLRaw ^>= 3.3.4.1,
         base ^>=4.20.2.0,
+        containers ^>= 0.7,
         dear-imgui ^>= 2.5.0,
         extra ^>= 1.8.1,
         managed ^>= 1.0.11,
