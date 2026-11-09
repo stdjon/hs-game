@@ -136,8 +136,17 @@ logWindow = do
     liftIO $ do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
+            whenM (beginPopupModal "TBD") $ do
+                text "Copying to be implemented Soon®"
+                button "OK" >>= \clicked' ->
+                    when clicked' $ do
+                        closeCurrentPopup
+                endPopup
             button "Clear" >>= \clicked ->
                 when clicked $ writeIORef logRef DS.empty
+            sameLine
+            button "Copy" >>= \clicked ->
+                when clicked $ openPopup "TBD"
             forM_ ls $ \l -> text (pack l)
 
 buttonsWindow :: AppState'
