@@ -16,7 +16,7 @@ import DearImGui.SDL.OpenGL
 import Graphics.GL
 import SDL hiding (get)
 
-import Control.Concurrent (ThreadId, forkIO)
+import Control.Concurrent (forkIO)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
@@ -36,10 +36,10 @@ guiLog l = do
     let newData = take 64 $ l : ls
     liftIO $ writeIORef logRef newData
 
-buildGame :: AppStateT' ThreadId
-buildGame = do
-    appState <- get
+buildGame :: AppState -> IO ()
+buildGame appState = do
     liftIO
+        $ void
         $ forkIO
         $ createNewProcess
             (proc "cabal" ["build", "runtime"])
@@ -49,10 +49,10 @@ buildGame = do
             "Build failed."
             appState
 
-launchGame :: AppStateT' ThreadId
-launchGame = do
-    appState <- get
+launchGame :: AppState -> IO ()
+launchGame appState = do
     liftIO
+        $ void
         $ forkIO
         $ createNewProcess
             (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
@@ -111,11 +111,11 @@ mainMenu window = do
                 menuItem "Build" >>= \m ->
                     when m $ do
                         putStrLn "Build"
-                        void $ evalStateT buildGame appState
+                        buildGame appState
                 menuItem "Launch" >>= \m ->
                     when m $ do
                         putStrLn "Launch"
-                        void $ evalStateT launchGame appState
+                        launchGame appState
             -- separator
             text "    "
             -- separator
@@ -135,10 +135,10 @@ logWindow = do
                 when clicked $ writeIORef logRef []
             sameLine
             button "Build" >>= \clicked ->
-                when clicked $ void $ evalStateT buildGame appState
+                when clicked $ buildGame appState
             sameLine
             button "Launch" >>= \clicked ->
-                when clicked $ void $ evalStateT launchGame appState
+                when clicked $ launchGame appState
             forM_ (reverse ls) $ \l -> text (pack l)
 
 mainLoop :: Window -> Font -> AppState'
