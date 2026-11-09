@@ -23,7 +23,7 @@ import Database.Persist.TH
 share
     [mkPersist sqlSettings, mkMigrate "migrateAll"]
     [persistLowerCase|
-HiScore
-    score Int
+Users
+    name String
     deriving Show
 |]

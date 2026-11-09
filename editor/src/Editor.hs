@@ -3,6 +3,8 @@
 
 module Editor (runEditor) where
 
+import DB.Database
+import DB.Schema
 import Editor.AppState
 import Editor.Options
 import Editor.Process
@@ -29,8 +31,9 @@ import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
 import Data.Foldable (toList)
 import Data.IORef (readIORef, writeIORef)
 import Data.List (intercalate)
-import qualified Data.Sequence as DS
+import qualified Data.Sequence as S
 import Data.Text (pack)
+import Database.Persist.Sql (Entity, PersistValue (..), entityVal, rawSql)
 import Foreign.C.String (withCString, withCStringLen)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
@@ -44,8 +47,8 @@ guiLog l = do
     logRef <- gets logs
     ls <- liftIO $ readIORef logRef
     -- 'DS.drop dropCount' could be 'DS.takeR GUI_LOG_LEN' with containers 0.8.1
-    let dropCount = DS.length ls - GUI_LOG_LEN
-        newData = DS.drop dropCount $ ls DS.|> l
+    let dropCount = S.length ls - GUI_LOG_LEN
+        newData = S.drop dropCount $ ls S.|> l
     liftIO $ writeIORef logRef newData
 
 buildGame :: AppState -> IO ()
@@ -104,6 +107,7 @@ runEditor' opts = do
                 void serveTCP
                 font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
                 evalStateT (mainLoop window font) appState
+                closeAppState appState
   where
     createWindow' = do
         window <- do
@@ -151,7 +155,7 @@ mainMenu window = do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
 
-copyLogStrings :: DS.Seq String -> IO ()
+copyLogStrings :: S.Seq String -> IO ()
 copyLogStrings ls =
     let string = intercalate "\n" (toList ls) <> "\n"
     in -- TODO: would be nice to support non-Win32 systems here too…
@@ -164,11 +168,24 @@ logWindow = do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
             button "Clear" >>= \clicked ->
-                when clicked $ writeIORef logRef DS.empty
+                when clicked $ writeIORef logRef S.empty
             sameLine
             button "Copy" >>= \clicked ->
                 when clicked $ copyLogStrings ls
             forM_ ls $ \l -> text (pack l)
+
+dbWindow :: AppState'
+dbWindow = do
+    -- appState <- get
+    db <- gets database
+    liftIO $ withWindowOpen "DB" $ do
+        sql <- runDB' db query
+        forM_ sql $ \v ->
+            text $ pack (usersName $ entityVal v)
+  where
+    query :: DBAction [Entity Users]
+    query = rawSql "select * from \"users\";" [] -- [PersistText "users"]
+
 
 buttonsWindow :: AppState'
 buttonsWindow = do
@@ -198,6 +215,7 @@ mainLoop window font = unlessQuit $ do
         button "Show Modal" >>= \clicked ->
             when clicked $ openPopup "My Modal Example"
     logWindow
+    dbWindow
     buttonsWindow
     finishFrame
   where
