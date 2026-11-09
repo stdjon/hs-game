@@ -4,6 +4,7 @@
 module Editor (runEditor) where
 
 import Editor.AppState
+import Editor.Options
 import Editor.Process
 import Editor.Win32Clipboard (win32SetClipboardData)
 import TCP.Server
@@ -32,6 +33,7 @@ import qualified Data.Sequence as DS
 import Data.Text (pack)
 import Foreign.C.String (withCString, withCStringLen)
 import Foreign.Ptr (nullPtr)
+import Options.Applicative
 import System.Process (proc)
 
 pattern GUI_LOG_LEN :: Int
@@ -79,8 +81,20 @@ loadFont path =
 
 runEditor :: IO ()
 runEditor = do
+    runEditor' =<< execParser optsInfo
+  where
+    optsInfo =
+        info
+            (options <**> helper)
+            ( fullDesc
+                <> progDesc "Game Editor"
+                <> header "A game editor."
+            )
+
+runEditor' :: Options -> IO ()
+runEditor' opts = do
     initializeAll
-    mAppState <- newAppState "config.yaml"
+    mAppState <- newAppState (cfgpath opts)
     forM_ mAppState $ \appState ->
         runManaged $ do
             window <- createWindow'
@@ -168,7 +182,7 @@ buttonsWindow = do
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessQuit $ do
-    newFrame'
+    startFrame
     ref <- gets showDemo
     mainMenu window
     liftIO $ withFullscreen $ do
@@ -185,15 +199,15 @@ mainLoop window font = unlessQuit $ do
             when clicked $ openPopup "My Modal Example"
     logWindow
     buttonsWindow
-    render'
+    finishFrame
   where
-    newFrame' = do
+    startFrame = do
         openGL3NewFrame
         sdl2NewFrame
         pushFont font
         newFrame
 
-    render' = do
+    finishFrame = do
         popFont
         glClear GL_COLOR_BUFFER_BIT
         render
@@ -201,9 +215,9 @@ mainLoop window font = unlessQuit $ do
         glSwapWindow window
         mainLoop window font
 
-    unlessQuit action = do
+    unlessQuit cb = do
         shouldQuit <- gotQuitEvent
-        unless shouldQuit action
+        unless shouldQuit cb
 
     gotQuitEvent = do
         ev <- pollEventWithImGui

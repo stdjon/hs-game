@@ -30,13 +30,16 @@ updateNK ctx cbs = do
     let texts = ["a", "b", "c", "d", "e"]
     let flags = NK_WINDOW_TITLE .|. NK_WINDOW_MOVABLE
     whenM (nkBegin ctx "Debug Console" (V4 50 50 1200 400) flags) $ do
-        nkLayoutRowStatic ctx 0 150 3
+        nkLayoutRowStatic ctx 0 150 5
         whenM (nkButtonText ctx "Test1") $ lcCallback1 cbs
         whenM (nkButtonText ctx "Test2") $ lcCallback2 cbs
         v <- gets rtLogicValue
         value <- nkPropertyI ctx "Int" 0 v 10 1 1
+        nkTextWrap ctx ""
+        ruc <- gets rtRenderUpdateCount
+        nkTextWrap ctx (show ruc)
         modify $ \rt -> rt {rtLogicValue = value}
-        forM_ (reverse texts) $ \t -> do
+        forM_ texts $ \t -> do
             nkLayoutRowDynamic ctx 26 1
             nkTextWrap ctx t
     nkEnd ctx

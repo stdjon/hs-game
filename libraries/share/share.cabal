@@ -56,12 +56,17 @@ common warnings
 
 common depends
     build-depends:
-        HsYAML >= 0.2.1.6 && < 2.2,
+        HsYAML ^>= 0.2.1.6,
         binary ^>= 0.8.9.3,
         bytestring ^>= 0.12.2.0,
-        effectful >= 2.6.1.0 && < 2.8,
+        monad-logger ^>= 0.3.42,
+        mtl ^>= 2.3.1,
+        persistent ^>= 2.18.1.0,
+        persistent-sqlite ^>= 2.13.3.1,
         network-simple ^>= 0.4.5,
-        text >= 2.1.4 && < 2.2,
+        resource-pool ^>= 0.5.1.0,
+        text ^>= 2.1.4,
+        unliftio-core ^>= 0.2.1.0,
 
 library
     -- Import common warning flags.
@@ -69,6 +74,8 @@ library
 
     -- Modules exported by the library.
     exposed-modules:
+        DB.Database,
+        DB.Schema,
         Share.Configuration,
         TCP.Packet,
 

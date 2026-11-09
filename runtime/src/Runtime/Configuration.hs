@@ -10,10 +10,14 @@ module Runtime.Configuration where
 
 import qualified Share.Configuration as K
 
+import Data.Text (Text)
 import Effectful
 import Effectful.Dispatch.Dynamic
 
 type Configuration = K.Configuration
+
+cfgDatabasePath :: Configuration -> Text
+cfgDatabasePath = K.cfgDatabasePath
 
 --
 
