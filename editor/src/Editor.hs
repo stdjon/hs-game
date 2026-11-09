@@ -59,10 +59,10 @@ buildGame appState = do
         $ forkIO
         $ createNewProcess
             (proc "cabal" ["build", "runtime"])
-            guiLog
             "Building game!"
             "Build succeeded."
             "Build failed."
+            guiLog
             appState
 
 launchGame :: AppState -> IO ()
@@ -72,10 +72,10 @@ launchGame appState = do
         $ forkIO
         $ createNewProcess
             (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
-            guiLog
             "Launching game!"
             "Launch succeeded."
             "Launch failed."
+            guiLog
             appState
 
 loadFont :: String -> IO Font

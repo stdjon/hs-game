@@ -55,12 +55,12 @@ manageProc h out err guiLog = do
 
 createNewProcess' ::
     CreateProcess ->
+    String ->
+    String ->
+    String ->
     (String -> AppState') ->
-    String ->
-    String ->
-    String ->
     AppState'
-createNewProcess' prc guiLog startStr successStr failStr = do
+createNewProcess' prc startStr successStr failStr guiLog = do
     guiLog startStr
     (_i, o, e, h) <-
         liftIO $
@@ -78,12 +78,12 @@ createNewProcess' prc guiLog startStr successStr failStr = do
 
 createNewProcess ::
     CreateProcess ->
+    String ->
+    String ->
+    String ->
     (String -> AppState') ->
-    String ->
-    String ->
-    String ->
     AppState ->
     IO ()
-createNewProcess prc guiLog startStr successStr failStr appState =
+createNewProcess prc startStr successStr failStr guiLog appState =
     liftIO $
-        evalStateT (createNewProcess' prc guiLog startStr successStr failStr) appState
+        evalStateT (createNewProcess' prc startStr successStr failStr guiLog) appState
