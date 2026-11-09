@@ -3,6 +3,12 @@
 ifeq ($(VIM),)
 all:
 	cabal v2-build all
+
+editor:
+	cabal v2-build editor
+
+runtime:
+	cabal v2-build nuklear sdl runtime
 else
 all: editor runtime
 # We want QuickFix to work when building from inside Vim.
@@ -30,10 +36,10 @@ endif
 clean:
 	cabal v2-clean all
 
-edit: all
+edit: editor
 	cabal v2-run editor -- $_
 
-run: all
+run: runtime
 	cabal v2-run runtime -- $_
 
 format:
