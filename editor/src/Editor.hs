@@ -139,8 +139,8 @@ mainMenu window = do
 copyLogStrings :: DS.Seq String -> IO ()
 copyLogStrings ls =
     let string = intercalate "\n" (toList ls) <> "\n"
-    -- TODO: would be nice to support non-Win32 systems here too…
-    in withCStringLen string $ uncurry win32SetClipboardData
+    in -- TODO: would be nice to support non-Win32 systems here too…
+       withCStringLen string $ uncurry win32SetClipboardData
 
 logWindow :: AppState'
 logWindow = do
