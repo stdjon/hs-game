@@ -79,39 +79,40 @@ loadFont path =
 
 runEditor :: IO ()
 runEditor = do
-    -- Initialize SDL
     initializeAll
-
     mAppState <- newAppState "config.yaml"
     forM_ mAppState $ \appState ->
         runManaged $ do
-            -- Create a window using SDL; as we're using OpenGL, we enable OpenGL too
-            window <- do
-                let title = "Game Editor"
-                let config =
-                        defaultWindow {
-                            windowGraphicsContext = OpenGLContext defaultOpenGL,
-                            windowResizable = True
-                        }
-                managed $ bracket (createWindow title config) destroyWindow
-            setWindowMode window Maximized
-
-            -- Create an OpenGL context
-            glContext <- managed $ bracket (glCreateContext window) glDeleteContext
-            -- Create an ImGui context
-            _ <- managed $ bracket createContext destroyContext
-            enableKeyboardNav
-            Raw.addConfigFlags ImGuiConfigFlags_NavEnableGamepad
-
-            -- Initialize ImGui's SDL2 backend
-            managed_ $ bracket_ (sdl2InitForOpenGL window glContext) sdl2Shutdown
-            -- Initialize ImGui's OpenGL backend
-            managed_ $ bracket_ openGL3Init openGL3Shutdown
-
+            window <- createWindow'
+            glContext <- createContexts window
+            initBackends window glContext
             liftIO $ do
                 void serveTCP
                 font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
                 evalStateT (mainLoop window font) appState
+  where
+    createWindow' = do
+        window <- do
+            let title = "Game Editor"
+            let config =
+                    defaultWindow {
+                        windowGraphicsContext = OpenGLContext defaultOpenGL,
+                        windowResizable = True
+                    }
+            managed $ bracket (createWindow title config) destroyWindow
+        setWindowMode window Maximized
+        return window
+
+    createContexts wnd = do
+        glContext <- managed $ bracket (glCreateContext wnd) glDeleteContext
+        void $ managed $ bracket createContext destroyContext
+        enableKeyboardNav
+        Raw.addConfigFlags ImGuiConfigFlags_NavEnableGamepad
+        return glContext
+
+    initBackends wnd glC = do
+        managed_ $ bracket_ (sdl2InitForOpenGL wnd glC) sdl2Shutdown
+        managed_ $ bracket_ openGL3Init openGL3Shutdown
 
 mainMenu :: Window -> AppState'
 mainMenu window = do
@@ -167,14 +168,7 @@ buttonsWindow = do
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessQuit $ do
-    -- Tell ImGui we're starting a new frame
-    openGL3NewFrame
-    sdl2NewFrame
-
-    pushFont font
-    newFrame
-
-    -- Build the GUI
+    newFrame'
     ref <- gets showDemo
     mainMenu window
     liftIO $ withFullscreen $ do
@@ -184,27 +178,29 @@ mainLoop window font = unlessQuit $ do
                 when clicked $ do
                     closeCurrentPopup
             endPopup
-        -- Add a text widget
         text "" -- empty text widget under the main menu
         void $ checkbox "Show Demo" ref
-        -- Show the ImGui demo window
         whenM (readIORef ref) showDemoWindow
         button "Show Modal" >>= \clicked ->
             when clicked $ openPopup "My Modal Example"
     logWindow
     buttonsWindow
-
-    popFont
-
-    -- Render
-    glClear GL_COLOR_BUFFER_BIT
-    render
-    openGL3RenderDrawData =<< getDrawData
-
-    glSwapWindow window
-    mainLoop window font
+    render'
   where
-    -- Process the event loop
+    newFrame' = do
+        openGL3NewFrame
+        sdl2NewFrame
+        pushFont font
+        newFrame
+
+    render' = do
+        popFont
+        glClear GL_COLOR_BUFFER_BIT
+        render
+        openGL3RenderDrawData =<< getDrawData
+        glSwapWindow window
+        mainLoop window font
+
     unlessQuit action = do
         shouldQuit <- gotQuitEvent
         unless shouldQuit action
