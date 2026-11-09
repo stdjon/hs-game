@@ -56,7 +56,6 @@ common warnings
 
 common depends
     build-depends:
-        HsYAML >= 0.2.1.6 && < 2.2,
         binary >= 0.8.9.3 && < 0.9,
         bytestring >= 0.12.2.0 && < 0.13,
         effectful >= 2.6.1.0 && < 2.8,

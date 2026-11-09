@@ -79,38 +79,39 @@ loadFont path =
 
 runEditor :: IO ()
 runEditor = do
-    void $ serveTCP
     -- Initialize SDL
     initializeAll
 
-    runManaged $ do
-        -- Create a window using SDL; as we're using OpenGL, we enable OpenGL too
-        window <- do
-            let title = "Game Editor"
-            let config =
-                    defaultWindow {
-                        windowGraphicsContext = OpenGLContext defaultOpenGL,
-                        windowResizable = True
-                    }
-            managed $ bracket (createWindow title config) destroyWindow
-        setWindowMode window Maximized
+    mAppState <- newAppState "config.yaml"
+    forM_ mAppState $ \appState ->
+        runManaged $ do
+            -- Create a window using SDL; as we're using OpenGL, we enable OpenGL too
+            window <- do
+                let title = "Game Editor"
+                let config =
+                        defaultWindow {
+                            windowGraphicsContext = OpenGLContext defaultOpenGL,
+                            windowResizable = True
+                        }
+                managed $ bracket (createWindow title config) destroyWindow
+            setWindowMode window Maximized
 
-        -- Create an OpenGL context
-        glContext <- managed $ bracket (glCreateContext window) glDeleteContext
-        -- Create an ImGui context
-        _ <- managed $ bracket createContext destroyContext
-        enableKeyboardNav
-        Raw.addConfigFlags ImGuiConfigFlags_NavEnableGamepad
+            -- Create an OpenGL context
+            glContext <- managed $ bracket (glCreateContext window) glDeleteContext
+            -- Create an ImGui context
+            _ <- managed $ bracket createContext destroyContext
+            enableKeyboardNav
+            Raw.addConfigFlags ImGuiConfigFlags_NavEnableGamepad
 
-        -- Initialize ImGui's SDL2 backend
-        managed_ $ bracket_ (sdl2InitForOpenGL window glContext) sdl2Shutdown
-        -- Initialize ImGui's OpenGL backend
-        managed_ $ bracket_ openGL3Init openGL3Shutdown
+            -- Initialize ImGui's SDL2 backend
+            managed_ $ bracket_ (sdl2InitForOpenGL window glContext) sdl2Shutdown
+            -- Initialize ImGui's OpenGL backend
+            managed_ $ bracket_ openGL3Init openGL3Shutdown
 
-        liftIO $ do
-            appState <- newAppState
-            font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
-            evalStateT (mainLoop window font) appState
+            liftIO $ do
+                void serveTCP
+                font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
+                evalStateT (mainLoop window font) appState
 
 mainMenu :: Window -> AppState'
 mainMenu window = do
