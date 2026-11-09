@@ -3,6 +3,7 @@ module Editor.AppState where
 import DB.Database
 import DB.Schema
 import Editor.Configuration
+import Editor.Options
 
 import Control.Monad (forM)
 import Control.Monad.Logger (runNoLoggingT)
@@ -24,12 +25,12 @@ data AppState = AppState {
 type AppStateT' a = StateT AppState IO a
 type AppState' = AppStateT' ()
 
-newAppState :: FilePath -> IO (Maybe AppState)
-newAppState path = do
-    mConfiguration <- readConfigFile path
+newAppState :: Options -> IO (Maybe AppState)
+newAppState opts = do
+    mConfiguration <- readConfigFile (cfgpath opts)
     forM mConfiguration $ \config -> do
         showDemo' <- newIORef False
-        maximized' <- newIORef True
+        maximized' <- newIORef (not $ windowed opts)
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (T.pack "assets/gamedb.sql")
         runDB' db' $ runMigration migrateAll

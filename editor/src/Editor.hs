@@ -98,10 +98,10 @@ runEditor = do
 runEditor' :: Options -> IO ()
 runEditor' opts = do
     initializeAll
-    mAppState <- newAppState (cfgpath opts)
+    mAppState <- newAppState opts
     forM_ mAppState $ \appState ->
         runManaged $ do
-            window <- createWindow'
+            window <- createWindow' (windowed opts)
             glContext <- createContexts window
             initBackends window glContext
             liftIO $ do
@@ -110,7 +110,7 @@ runEditor' opts = do
                 evalStateT (mainLoop window font) appState
                 closeAppState appState
   where
-    createWindow' = do
+    createWindow' windowed' = do
         window <- do
             let title = "Game Editor"
             let config =
@@ -119,7 +119,7 @@ runEditor' opts = do
                         windowResizable = True
                     }
             managed $ bracket (createWindow title config) destroyWindow
-        setWindowMode window Maximized
+        setWindowMode window (if windowed' then Windowed else Maximized)
         return window
 
     createContexts wnd = do
