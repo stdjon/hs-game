@@ -34,7 +34,7 @@ import Data.IORef (readIORef, writeIORef)
 import Data.List (intercalate)
 import qualified Data.Sequence as S
 import Data.Text (pack)
-import Database.Persist.Sql (Entity, PersistValue (..), entityVal, rawSql)
+import Database.Persist.Sql (Entity, entityVal, rawSql)
 import Foreign.C.String (withCString, withCStringLen)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
@@ -185,7 +185,7 @@ dbWindow = do
                 text $ pack (usersName $ entityVal v)
   where
     query :: DBAction [Entity Users]
-    query = rawSql "select * from \"users\";" [] -- [PersistText "users"]
+    query = rawSql "select * from \"users\";" []
 
 buttonsWindow :: AppState'
 buttonsWindow = do
