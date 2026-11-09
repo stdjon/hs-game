@@ -6,6 +6,7 @@ module Editor (runEditor) where
 import Editor.AppState
 import Editor.Process
 import Editor.Win32Clipboard (win32SetClipboardData)
+import TCP.Server
 
 import DearImGui
 import DearImGui.OpenGL3
@@ -78,6 +79,7 @@ loadFont path =
 
 runEditor :: IO ()
 runEditor = do
+    void $ serveTCP
     -- Initialize SDL
     initializeAll
 

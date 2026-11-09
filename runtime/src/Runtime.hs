@@ -21,6 +21,7 @@ import Data.IORef (writeIORef)
 import Effectful
 import Effectful.State.Static.Local (runState)
 import Options.Applicative
+import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 
 --
 
@@ -57,7 +58,9 @@ runInitialEffects =
 --
 
 startRuntime :: IO ()
-startRuntime =
+startRuntime = do
+    hSetBuffering stdout LineBuffering
+    hSetBuffering stderr LineBuffering
     startRuntime' =<< execParser optsInfo
   where
     optsInfo =

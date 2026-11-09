@@ -5,19 +5,19 @@ all:
 	cabal v2-build all
 
 editor:
-	cabal v2-build editor
+	cabal v2-build share editor
 
 runtime:
-	cabal v2-build nuklear sdl runtime
+	cabal v2-build nuklear sdl share runtime
 else
 all: editor runtime
 # We want QuickFix to work when building from inside Vim.
-editor:
+editor: share
 	@echo Entering directory $(abspath editor)
 	cabal v2-build editor
 	@echo Leaving directory
 
-runtime: nuklear sdl
+runtime: nuklear sdl share
 	@echo Entering directory $(abspath runtime)
 	cabal v2-build runtime
 	@echo Leaving directory
@@ -30,6 +30,11 @@ nuklear:
 sdl:
 	@echo Entering directory $(abspath libraries/sdl)
 	cabal v2-build sdl
+	@echo Leaving directory
+
+share:
+	@echo Entering directory $(abspath libraries/share)
+	cabal v2-build share
 	@echo Leaving directory
 endif
 
