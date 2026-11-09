@@ -51,5 +51,5 @@ format:
 	fourmolu -i editor libraries runtime
 
 tags:
-	fast-tags --nomerge -R .
+	fast-tags --nomerge -R editor libraries runtime
 
