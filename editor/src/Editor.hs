@@ -145,12 +145,6 @@ logWindow = do
     liftIO $ do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
-            whenM (beginPopupModal "TBD") $ do
-                text "Copying to be implemented Soon®"
-                button "OK" >>= \clicked' ->
-                    when clicked' $ do
-                        closeCurrentPopup
-                endPopup
             button "Clear" >>= \clicked ->
                 when clicked $ writeIORef logRef DS.empty
             sameLine
@@ -181,11 +175,19 @@ mainLoop window font = unlessQuit $ do
     ref <- gets showDemo
     mainMenu window
     liftIO $ withFullscreen $ do
+        whenM (beginPopupModal "My Modal Example") $ do
+            text "Just an example of a modal."
+            button "OK" >>= \clicked ->
+                when clicked $ do
+                    closeCurrentPopup
+            endPopup
         -- Add a text widget
         text "" -- empty text widget under the main menu
         void $ checkbox "Show Demo" ref
         -- Show the ImGui demo window
         whenM (readIORef ref) showDemoWindow
+        button "Show Modal" >>= \clicked ->
+            when clicked $ openPopup "My Modal Example"
     logWindow
     buttonsWindow
 
