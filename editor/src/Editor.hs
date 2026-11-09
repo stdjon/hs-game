@@ -127,9 +127,18 @@ mainMenu window = do
 logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
+    appState <- get
     liftIO $ do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
+            button "Clear" >>= \clicked ->
+                when clicked $ writeIORef logRef []
+            sameLine
+            button "Build" >>= \clicked ->
+                when clicked $ void $ evalStateT buildGame appState
+            sameLine
+            button "Launch" >>= \clicked ->
+                when clicked $ void $ evalStateT launchGame appState
             forM_ (reverse ls) $ \l -> text (pack l)
 
 mainLoop :: Window -> Font -> AppState'
