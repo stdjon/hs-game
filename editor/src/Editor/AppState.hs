@@ -11,7 +11,6 @@ import Control.Monad.Trans.State.Lazy (StateT)
 import Data.IORef (IORef, newIORef)
 import Data.Sequence (Seq)
 import qualified Data.Sequence as S
-import qualified Data.Text as T
 import Database.Persist.Sql (runMigration)
 
 data AppState = AppState {
@@ -32,10 +31,9 @@ newAppState opts = do
         showDemo' <- newIORef False
         maximized' <- newIORef (not $ windowed opts)
         logs' <- newIORef S.empty
-        db' <- runNoLoggingT $ createDB (T.pack "assets/gamedb.sql")
+        db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
         return $ AppState config showDemo' maximized' logs' db'
 
 closeAppState :: AppState -> IO ()
 closeAppState appState = destroyDB $ database appState
-
