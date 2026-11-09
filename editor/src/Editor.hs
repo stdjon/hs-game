@@ -178,11 +178,12 @@ logWindow = do
 dbWindow :: AppState'
 dbWindow = do
     db <- gets database
-    liftIO $ flip runReaderT db $
-        withWindowOpen "DB" $ do
-            sql <- runDB query
-            forM_ sql $ \v ->
-                text $ pack (usersName $ entityVal v)
+    liftIO $
+        flip runReaderT db $
+            withWindowOpen "DB" $ do
+                sql <- runDB query
+                forM_ sql $ \v ->
+                    text $ pack (usersName $ entityVal v)
   where
     query :: DBAction [Entity Users]
     query = rawSql "select * from \"users\";" []
