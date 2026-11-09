@@ -52,5 +52,4 @@ format:
 
 tags:
 	fast-tags --nomerge -R .
-	ctags -a --language-force=scheme -R editor
 
