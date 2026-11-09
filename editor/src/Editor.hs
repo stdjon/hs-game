@@ -127,19 +127,22 @@ mainMenu window = do
 logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
-    appState <- get
     liftIO $ do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
             button "Clear" >>= \clicked ->
                 when clicked $ writeIORef logRef []
-            sameLine
-            button "Build" >>= \clicked ->
-                when clicked $ buildGame appState
-            sameLine
-            button "Launch" >>= \clicked ->
-                when clicked $ launchGame appState
             forM_ (reverse ls) $ \l -> text (pack l)
+
+buttonsWindow :: AppState'
+buttonsWindow = do
+    appState <- get
+    liftIO $ withWindowOpen "Controls" $ do
+        button "Build" >>= \clicked ->
+            when clicked $ buildGame appState
+        sameLine
+        button "Launch" >>= \clicked ->
+            when clicked $ launchGame appState
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessQuit $ do
@@ -152,21 +155,15 @@ mainLoop window font = unlessQuit $ do
 
     -- Build the GUI
     ref <- gets showDemo
-    appState <- get
+    mainMenu window
     liftIO $ withFullscreen $ do
-        evalStateT (mainMenu window) appState
         -- Add a text widget
         text "" -- empty text widget under the main menu
-        text "Game Editor"
-
-        -- Add a button widget, and call 'putStrLn ' when it's clicked
-        -- button "Clickety Click" >>= \clicked ->
-        -- when clicked $ putStrLn "Ow!"
-
         void $ checkbox "Show Demo" ref
         -- Show the ImGui demo window
         whenM (readIORef ref) showDemoWindow
     logWindow
+    buttonsWindow
 
     popFont
 
