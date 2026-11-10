@@ -251,3 +251,4 @@ mainLoop window font = unlessQuit $ do
 
     isQuit event =
         eventPayload event == QuitEvent
+
