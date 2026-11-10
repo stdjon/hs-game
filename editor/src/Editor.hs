@@ -60,7 +60,6 @@ buildGame appState = do
         "Building game!"
         "Build succeeded."
         "Build failed."
-        guiLog
         appState
 
 launchGame :: AppState -> IO ()
@@ -70,7 +69,6 @@ launchGame appState = do
         "Launching game!"
         "Launch succeeded."
         "Launch failed."
-        guiLog
         appState
 
 loadFont :: String -> IO Font
@@ -93,7 +91,7 @@ runEditor = do
 runEditor' :: Options -> IO ()
 runEditor' opts = do
     initializeAll
-    mAppState <- newAppState opts
+    mAppState <- newAppState opts guiLog
     forM_ mAppState $ \appState ->
         runManaged $ do
             window <- createWindow' (windowed opts)

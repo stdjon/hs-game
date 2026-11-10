@@ -18,14 +18,15 @@ data AppState = AppState {
     showDemo :: IORef Bool,
     maximized :: IORef Bool,
     logs :: IORef (Seq String),
-    database :: DB
+    database :: DB,
+    logFn :: String -> AppState'
 }
 
 type AppStateT' a = StateT AppState IO a
 type AppState' = AppStateT' ()
 
-newAppState :: Options -> IO (Maybe AppState)
-newAppState opts = do
+newAppState :: Options -> (String -> AppState') -> IO (Maybe AppState)
+newAppState opts guiLog = do
     mConfiguration <- readConfigFile (cfgpath opts)
     forM mConfiguration $ \config -> do
         showDemo' <- newIORef False
@@ -33,7 +34,7 @@ newAppState opts = do
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
-        return $ AppState config showDemo' maximized' logs' db'
+        return $ AppState config showDemo' maximized' logs' db' guiLog
 
 closeAppState :: AppState -> IO ()
 closeAppState appState = destroyDB $ database appState
