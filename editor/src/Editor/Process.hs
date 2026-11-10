@@ -2,9 +2,9 @@ module Editor.Process where
 
 import Editor.AppState
 
-import Control.Concurrent (threadDelay)
+import Control.Concurrent (forkIO, threadDelay)
 import Control.Exception (catch)
-import Control.Monad (when)
+import Control.Monad (void, when)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Trans.State.Lazy (evalStateT, get)
 import Data.Text (unpack)
@@ -85,5 +85,8 @@ createNewProcess ::
     AppState ->
     IO ()
 createNewProcess prc startStr successStr failStr guiLog appState =
-    liftIO $
-        evalStateT (createNewProcess' prc startStr successStr failStr guiLog) appState
+    liftIO
+        $ void
+        $ forkIO
+        $ flip evalStateT appState
+        $ createNewProcess' prc startStr successStr failStr guiLog

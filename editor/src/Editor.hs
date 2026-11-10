@@ -23,7 +23,6 @@ import DearImGui.SDL.OpenGL
 import Graphics.GL
 import SDL hiding (get)
 
-import Control.Concurrent (forkIO)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
@@ -56,29 +55,23 @@ guiLog l = do
 
 buildGame :: AppState -> IO ()
 buildGame appState = do
-    liftIO
-        $ void
-        $ forkIO
-        $ createNewProcess
-            (proc "cabal" ["build", "runtime"])
-            "Building game!"
-            "Build succeeded."
-            "Build failed."
-            guiLog
-            appState
+    createNewProcess
+        (proc "cabal" ["build", "runtime"])
+        "Building game!"
+        "Build succeeded."
+        "Build failed."
+        guiLog
+        appState
 
 launchGame :: AppState -> IO ()
 launchGame appState = do
-    liftIO
-        $ void
-        $ forkIO
-        $ createNewProcess
-            (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
-            "Launching game!"
-            "Launch succeeded."
-            "Launch failed."
-            guiLog
-            appState
+    createNewProcess
+        (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
+        "Launching game!"
+        "Launch succeeded."
+        "Launch failed."
+        guiLog
+        appState
 
 loadFont :: String -> IO Font
 loadFont path =
