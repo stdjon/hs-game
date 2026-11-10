@@ -53,6 +53,11 @@ guiLog l = do
         newData = S.drop dropCount $ ls S.|> l
     liftIO $ writeIORef logRef newData
 
+clearLog :: AppState -> IO ()
+clearLog appState = do
+    let logRef = logs appState
+    liftIO $ writeIORef logRef S.empty
+
 buildGame :: AppState -> IO ()
 buildGame appState = do
     createNewProcess
@@ -134,13 +139,9 @@ mainMenu window = do
         withMainMenuBarOpen $ do
             withMenuOpen "Game" $ do
                 menuItem "Build" >>= \m ->
-                    when m $ do
-                        putStrLn "Build"
-                        buildGame appState
+                    when m $ buildGame appState
                 menuItem "Launch" >>= \m ->
-                    when m $ do
-                        putStrLn "Launch"
-                        launchGame appState
+                    when m $ launchGame appState
             -- separator
             text "    "
             -- separator
@@ -160,27 +161,28 @@ keyboardShortcuts = do
     let (ImGuiKey ctrl) = ImGuiMod_Ctrl
         (ImGuiKey keyb) = ImGuiKey_B
         (ImGuiKey keyl) = ImGuiKey_L
-        ctrl_b = fromIntegral $ ctrl .|. fromIntegral keyb
-        ctrl_l = fromIntegral $ ctrl .|. fromIntegral keyl
+        ctrl_b = (fromIntegral $ ctrl .|. fromIntegral keyb) :: Int
+        ctrl_l = (fromIntegral $ ctrl .|. fromIntegral keyl) :: Int
     appState <- get
     liftIO $ do
         shortcut
             ctrl_b
             ImGuiInputFlags_RouteAlways
-            >>= \go -> do when go (buildGame appState)
+            >>= \pressed -> do when pressed (buildGame appState)
         shortcut
             ctrl_l
             ImGuiInputFlags_RouteAlways
-            >>= \go -> do when go (launchGame appState)
+            >>= \pressed -> do when pressed (launchGame appState)
 
 logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
+    appState <- get
     liftIO $ do
         ls <- readIORef logRef
         withWindowOpen "Log" $ do
             button "Clear" >>= \clicked ->
-                when clicked $ writeIORef logRef S.empty
+                when clicked $ clearLog appState
             sameLine
             button "Copy" >>= \clicked ->
                 when clicked $ copyLogStrings ls
