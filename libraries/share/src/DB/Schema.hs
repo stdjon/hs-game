@@ -16,6 +16,7 @@
 
 module DB.Schema where
 
+import Data.Text (Text)
 import Database.Persist.Sql
 import Database.Persist.TH
 
@@ -24,6 +25,6 @@ share
     [mkPersist sqlSettings, mkMigrate "migrateAll"]
     [persistLowerCase|
 Users
-    name String
+    name Text
     deriving Show
 |]

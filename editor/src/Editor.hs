@@ -35,7 +35,7 @@ import Data.Foldable (toList)
 import Data.IORef (readIORef, writeIORef)
 import Data.List (intercalate)
 import qualified Data.Sequence as S
-import Data.Text (pack)
+import Data.Text (Text, pack)
 import Database.Esqueleto.Experimental (
     Value,
     from,
@@ -225,9 +225,9 @@ dbWindow = do
                 text $ "DB: " <> dbpath
                 sql <- runDB query
                 forM_ sql $ \v ->
-                    bulletText $ pack (unValue v)
+                    bulletText (unValue v)
   where
-    query :: DBAction [Value String]
+    query :: DBAction [Value Text]
     query = select $ do
         users <- from $ table @Users
         return $ users ^. UsersName
