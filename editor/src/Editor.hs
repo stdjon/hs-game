@@ -1,5 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Editor (runEditor) where
 
@@ -35,7 +36,14 @@ import Data.IORef (readIORef, writeIORef)
 import Data.List (intercalate)
 import qualified Data.Sequence as S
 import Data.Text (pack)
-import Database.Persist.Sql (Entity, entityVal, rawSql)
+import Database.Esqueleto.Experimental (
+    Value,
+    from,
+    select,
+    table,
+    unValue,
+    (^.),
+ )
 import Foreign.C.String (withCString, withCStringLen)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
@@ -217,10 +225,12 @@ dbWindow = do
                 text $ "DB: " <> dbpath
                 sql <- runDB query
                 forM_ sql $ \v ->
-                    bulletText $ pack (usersName $ entityVal v)
+                    bulletText $ pack (unValue v)
   where
-    query :: DBAction [Entity Users]
-    query = rawSql "select * from \"users\";" []
+    query :: DBAction [Value String]
+    query = select $ do
+        users <- from $ table @Users
+        return $ users ^. UsersName
 
 buttonsWindow :: AppState'
 buttonsWindow = do
