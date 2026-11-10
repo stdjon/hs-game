@@ -30,6 +30,7 @@ import Control.Monad.Extra (ifM, whenM)
 import Control.Monad.Managed
 import Control.Monad.Trans.Reader (runReaderT)
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
+import Data.Bits ((.|.))
 import Data.Foldable (toList)
 import Data.IORef (readIORef, writeIORef)
 import Data.List (intercalate)
@@ -108,7 +109,7 @@ runEditor' opts = do
             liftIO $ do
                 void serveTCP
                 font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
-                evalStateT (mainLoop window font) appState
+                flip evalStateT appState $ mainLoop window font
                 closeAppState appState
   where
     createWindow' windowed' = do
@@ -163,6 +164,25 @@ copyLogStrings ls =
     in -- TODO: would be nice to support non-Win32 systems here too…
        withCStringLen string $ uncurry win32SetClipboardData
 
+keyboardShortcuts :: AppState'
+keyboardShortcuts = do
+    let (ImGuiKey ctrl) = ImGuiMod_Ctrl
+        (ImGuiKey keyb) = ImGuiKey_B
+        (ImGuiKey keyl) = ImGuiKey_L
+        ctrl_b = fromIntegral $ ctrl .|. fromIntegral keyb
+        ctrl_l = fromIntegral $ ctrl .|. fromIntegral keyl
+    appState <- get
+    liftIO $ do
+        shortcut
+            ctrl_b
+            ImGuiInputFlags_RouteAlways
+            >>= \go -> do when go (buildGame appState)
+        shortcut
+            ctrl_l
+            ImGuiInputFlags_RouteAlways
+            >>= \go -> do when go (launchGame appState)
+
+
 logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
@@ -206,18 +226,20 @@ mainLoop window font = unlessQuit $ do
     startFrame
     ref <- gets showDemo
     mainMenu window
-    liftIO $ withFullscreen $ do
-        whenM (beginPopupModal "My Modal Example") $ do
-            text "Just an example of a modal."
-            button "OK" >>= \clicked ->
-                when clicked $ do
-                    closeCurrentPopup
-            endPopup
-        text "" -- empty text widget under the main menu
-        void $ checkbox "Show Demo" ref
-        whenM (readIORef ref) showDemoWindow
-        button "Show Modal" >>= \clicked ->
-            when clicked $ openPopup "My Modal Example"
+    keyboardShortcuts
+    liftIO $ do
+        withFullscreen $ do
+            whenM (beginPopupModal "My Modal Example") $ do
+                text "Just an example of a modal."
+                button "OK" >>= \clicked ->
+                    when clicked $ do
+                        closeCurrentPopup
+                endPopup
+            text "" -- empty text widget under the main menu
+            void $ checkbox "Show Demo" ref
+            whenM (readIORef ref) showDemoWindow
+            button "Show Modal" >>= \clicked ->
+                when clicked $ openPopup "My Modal Example"
     logWindow
     dbWindow
     buttonsWindow
