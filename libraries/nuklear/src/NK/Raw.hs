@@ -99,6 +99,15 @@ foreign import capi "nuklear.h nk_layout_row_dynamic"
 foreign import capi "nuklear.h nk_layout_row_static"
     nkLayoutRowStatic :: Ptr NkContext -> CFloat -> CInt -> CInt -> IO ()
 
+foreign import capi "nuklear.h nk_layout_row_begin"
+    nkLayoutRowBegin :: Ptr NkContext -> CInt -> CFloat -> CInt -> IO ()
+
+foreign import capi "nuklear.h nk_layout_row_push"
+    nkLayoutRowPush :: Ptr NkContext -> CFloat -> IO ()
+
+foreign import capi "nuklear.h nk_layout_row_end"
+    nkLayoutRowEnd :: Ptr NkContext -> IO ()
+
 foreign import ccall "wrapper"
     makeNkDrawCB :: NkDrawCB -> IO (FunPtr NkDrawCB)
 

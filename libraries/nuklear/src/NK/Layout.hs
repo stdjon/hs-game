@@ -17,6 +17,14 @@ import Foreign.Marshal.Alloc (alloca)
 import Foreign.Storable (poke)
 import Linear (V4 (..))
 
+newtype NkLayoutFormat = NkLayoutFormat Int
+    deriving (Eq)
+
+pattern NK_STATIC :: NkLayoutFormat
+pattern NK_STATIC = NkLayoutFormat 0
+pattern NK_DYNAMIC :: NkLayoutFormat
+pattern NK_DYNAMIC = NkLayoutFormat 1
+
 newtype NkPanelFlags = NkPanelFlags Int
     deriving (Bits, Eq)
 
@@ -146,3 +154,16 @@ nkLayoutRowStatic' (NkContext ptr _) height itemWidth cols =
             (CFloat height)
             (fromIntegral itemWidth)
             (fromIntegral cols)
+
+nkLayoutRowBegin' ::
+    (IOE :> es) => NkContext -> NkLayoutFormat -> Float -> Int -> Eff es ()
+nkLayoutRowBegin' (NkContext ptr _) (NkLayoutFormat fmt) height cols =
+    liftIO $
+        Raw.nkLayoutRowBegin ptr (fromIntegral fmt) (CFloat height) (fromIntegral cols)
+
+nkLayoutRowPush' :: (IOE :> es) => NkContext -> Float -> Eff es ()
+nkLayoutRowPush' (NkContext ptr _) value =
+    liftIO $ Raw.nkLayoutRowPush ptr (CFloat value)
+
+nkLayoutRowEnd' :: (IOE :> es) => NkContext -> Eff es ()
+nkLayoutRowEnd' (NkContext ptr _) = liftIO $ Raw.nkLayoutRowEnd ptr

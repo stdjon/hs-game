@@ -35,6 +35,9 @@ module NK (
     nkPropertyD,
     nkLayoutRowDynamic,
     nkLayoutRowStatic,
+    nkLayoutRowBegin,
+    nkLayoutRowPush,
+    nkLayoutRowEnd,
     module NK.Init,
     module NK.Input,
     module NK.Layout,
@@ -87,6 +90,9 @@ data NKE :: Effect where
         NKE m Double
     NkLayoutRowDynamic :: NkContext -> Float -> Int -> NKE m ()
     NkLayoutRowStatic :: NkContext -> Float -> Int -> Int -> NKE m ()
+    NkLayoutRowBegin :: NkContext -> NkLayoutFormat -> Float -> Int -> NKE m ()
+    NkLayoutRowPush :: NkContext -> Float -> NKE m ()
+    NkLayoutRowEnd :: NkContext -> NKE m ()
 
 makeEffect ''NKE
 
@@ -116,5 +122,8 @@ runNKE = interpret $ \env -> \case
     NkPropertyD c n m v x s i -> localSeqUnlift env $ const (nkPropertyD' c n m v x s i)
     NkLayoutRowDynamic c h co -> localSeqUnlift env $ const (nkLayoutRowDynamic' c h co)
     NkLayoutRowStatic c h i co -> localSeqUnlift env $ const (nkLayoutRowStatic' c h i co)
+    NkLayoutRowBegin c f h co -> localSeqUnlift env $ const (nkLayoutRowBegin' c f h co)
+    NkLayoutRowPush c v -> localSeqUnlift env $ const (nkLayoutRowPush' c v)
+    NkLayoutRowEnd c -> localSeqUnlift env $ const (nkLayoutRowEnd' c)
 
 --
