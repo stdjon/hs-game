@@ -182,7 +182,6 @@ keyboardShortcuts = do
             ImGuiInputFlags_RouteAlways
             >>= \go -> do when go (launchGame appState)
 
-
 logWindow :: AppState'
 logWindow = do
     logRef <- gets logs
