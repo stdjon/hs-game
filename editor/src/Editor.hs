@@ -138,10 +138,15 @@ mainMenu window = do
     liftIO $ do
         withMainMenuBarOpen $ do
             withMenuOpen "Game" $ do
-                menuItem "Build" >>= \m ->
+                menuItem "Build     (^B)" >>= \m ->
                     when m $ buildGame appState
-                menuItem "Launch" >>= \m ->
+                menuItem "Launch    (^L)" >>= \m ->
                     when m $ launchGame appState
+            withMenuOpen "Log" $ do
+                menuItem "Clear     (^K)" >>= \m ->
+                    when m $ clearLog appState
+                menuItem "Copy      (^C)" >>= \m ->
+                    when m $ copyLogStrings appState
             -- separator
             text "    "
             -- separator
@@ -150,18 +155,24 @@ mainMenu window = do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
 
-copyLogStrings :: S.Seq String -> IO ()
-copyLogStrings ls =
+copyLogStrings :: AppState -> IO ()
+copyLogStrings appState = do
+    let logRef = logs appState
+    ls <- readIORef logRef
     let string = intercalate "\n" (toList ls) <> "\n"
-    in -- TODO: would be nice to support non-Win32 systems here too…
-       withCStringLen string $ uncurry win32SetClipboardData
+    -- TODO: would be nice to support non-Win32 systems here too…
+    withCStringLen string $ uncurry win32SetClipboardData
 
 keyboardShortcuts :: AppState'
 keyboardShortcuts = do
     let (ImGuiKey ctrl) = ImGuiMod_Ctrl
         (ImGuiKey keyb) = ImGuiKey_B
+        (ImGuiKey keyc) = ImGuiKey_C
+        (ImGuiKey keyk) = ImGuiKey_K
         (ImGuiKey keyl) = ImGuiKey_L
         ctrl_b = (fromIntegral $ ctrl .|. fromIntegral keyb) :: Int
+        ctrl_c = (fromIntegral $ ctrl .|. fromIntegral keyc) :: Int
+        ctrl_k = (fromIntegral $ ctrl .|. fromIntegral keyk) :: Int
         ctrl_l = (fromIntegral $ ctrl .|. fromIntegral keyl) :: Int
     appState <- get
     liftIO $ do
@@ -173,6 +184,14 @@ keyboardShortcuts = do
             ctrl_l
             ImGuiInputFlags_RouteAlways
             >>= \pressed -> do when pressed (launchGame appState)
+        shortcut
+            ctrl_k
+            ImGuiInputFlags_RouteAlways
+            >>= \pressed -> do when pressed (clearLog appState)
+        shortcut
+            ctrl_c
+            ImGuiInputFlags_RouteAlways
+            >>= \pressed -> do when pressed (copyLogStrings appState)
 
 logWindow :: AppState'
 logWindow = do
@@ -185,7 +204,7 @@ logWindow = do
                 when clicked $ clearLog appState
             sameLine
             button "Copy" >>= \clicked ->
-                when clicked $ copyLogStrings ls
+                when clicked $ copyLogStrings appState
             forM_ ls $ \l -> text (pack l)
 
 dbWindow :: AppState'
