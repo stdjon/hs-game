@@ -3,8 +3,8 @@
 module TCP.Packet where
 
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import qualified Data.Binary.Builder as BB
 import qualified Data.Binary.Get as G
+import qualified Data.Binary.Put as P
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Char8 as C
@@ -83,12 +83,12 @@ sendPacket s p = do
         PongPacket n -> sendPongPacket_ n
 
 byteStringToWord32 :: (MonadIO m) => ByteString -> m Word32
-byteStringToWord32 bs =
-    return $ G.runGet G.getWord32be (B.fromStrict bs)
+byteStringToWord32 =
+    return . G.runGet G.getWord32be . B.fromStrict
 
 word32ToByteString :: (MonadIO m) => Word32 -> m ByteString
 word32ToByteString =
-    liftIO . return . B.toStrict . BB.toLazyByteString . BB.putWord32be
+    return . B.toStrict . P.runPut . P.putWord32be
 
 recvByePacket_ :: (MonadIO m) => m (Maybe Packet)
 recvByePacket_ = return $ Just ByePacket
