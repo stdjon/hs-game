@@ -22,7 +22,8 @@ data AppState = AppState {
     logs :: IORef (Seq String),
     database :: DB,
     logFn :: String -> AppState',
-    pcIn :: TChan Packet
+    tcFromClient :: TChan Packet,
+    tcToClient :: TChan Packet
 }
 
 type AppStateT' a = StateT AppState IO a
@@ -37,8 +38,19 @@ newAppState opts guiLog = do
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
-        pc <- atomically newTChan
-        return $ AppState config showDemo' maximized' logs' db' guiLog pc
+        tcIn <- atomically newTChan
+        tcOut <- atomically newTChan
+        return $
+            AppState {
+                configuration = config,
+                showDemo = showDemo',
+                maximized = maximized',
+                logs = logs',
+                database = db',
+                logFn = guiLog,
+                tcFromClient = tcIn,
+                tcToClient = tcOut
+            }
 
 closeAppState :: AppState -> IO ()
 closeAppState appState = destroyDB $ database appState

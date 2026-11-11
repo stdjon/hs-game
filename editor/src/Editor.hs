@@ -25,8 +25,8 @@ import DearImGui.SDL.OpenGL
 import Graphics.GL
 import SDL hiding (get)
 
-import Control.Concurrent.STM (TChan, atomically, tryReadTChan, writeTChan)
 import Control.Concurrent (forkIO, threadDelay)
+import Control.Concurrent.STM (atomically, tryReadTChan, writeTChan)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
@@ -87,20 +87,22 @@ launchGame appState = do
         "Launch failed."
         appState
 
-runPacketServer :: TChan Packet -> AppState -> IO ()
-runPacketServer tChanToClient appState = do
-    let tChanFromClient = pcIn appState
-    void $ forkIO $ loop tChanFromClient tChanToClient
+runPacketServer :: AppState -> IO ()
+runPacketServer appState = do
+    let fromClient = tcFromClient appState
+        toClient = tcToClient appState
+    _thId <- serveTCP fromClient toClient
+    void $ forkIO $ loop fromClient toClient
   where
-    loop tChanFromClient' tChanToClient' = do
-        mPacketIn <- atomically $ tryReadTChan tChanFromClient'
+    loop fromClient' toClient' = do
+        mPacketIn <- atomically $ tryReadTChan fromClient'
         case mPacketIn of
             Just packet@(PongPacket n) -> do
                 putStrLn $ "Server got " <> show packet
-                atomically $ writeTChan tChanToClient' $ PingPacket n
+                atomically $ writeTChan toClient' $ PingPacket n
             _ -> return ()
         threadDelay 250000
-        loop tChanFromClient' tChanToClient'
+        loop fromClient' toClient'
 
 loadFont :: String -> IO Font
 loadFont path =
@@ -129,8 +131,7 @@ runEditor' opts = do
             glContext <- createContexts window
             initBackends window glContext
             liftIO $ do
-                (_thId, pcOut) <- serveTCP (pcIn appState)
-                runPacketServer pcOut appState
+                runPacketServer appState
                 font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
                 flip evalStateT appState $ mainLoop window font
                 closeAppState appState
