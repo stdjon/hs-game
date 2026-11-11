@@ -79,8 +79,7 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
         if alive
             then do
                 threadDelay 500000
-                mPacketOut <- atomically $ tryReadTChan tChanToServer
-                forM_ mPacketOut (sendPacket socket')
+                sendPackets socket'
                 threadDelay 500000
                 mPacketIn <- recvPacket socket'
                 case mPacketIn of
@@ -92,3 +91,8 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
                 putStrLn "Sending ByePacket…"
                 sendPacket socket' ByePacket
                 putMVar doneMVar' ()
+    sendPackets socket' = do
+        mPacketOut <- atomically $ tryReadTChan tChanToServer
+        forM_ mPacketOut $ \p -> do
+            sendPacket socket' p
+            sendPackets socket'

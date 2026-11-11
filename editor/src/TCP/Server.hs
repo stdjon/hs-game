@@ -18,13 +18,19 @@ serveTCP tChanFromClient tChanToClient = liftIO $ do
     loop socket' = do
         -- TODO: version of this loop that doesn't need threadDelays
         threadDelay 500000
-        mPacketOut <- atomically $ tryReadTChan tChanToClient
-        forM_ mPacketOut (sendPacket socket')
+        sendPackets socket'
         threadDelay 500000
         mPacketIn <- recvPacket socket'
         case mPacketIn of
-            Just ByePacket -> return ()
+            Just ByePacket -> do
+                putStrLn "Received ByePacket"
+                return ()
             Just packet -> do
                 atomically $ writeTChan tChanFromClient packet
                 loop socket'
             _ -> return ()
+    sendPackets socket' = do
+        mPacketOut <- atomically $ tryReadTChan tChanToClient
+        forM_ mPacketOut $ \p -> do
+            sendPacket socket' p
+            sendPackets socket'
