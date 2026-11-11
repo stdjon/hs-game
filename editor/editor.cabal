@@ -69,6 +69,7 @@ common depends
         persistent ^>= 2.18.1.0,
         process ^>= 1.6.30,
         sdl2 ^>= 2.5.6.1,
+        stm ^>= 2.5.3.1,
         text ^>= 2.1.4,
         transformers ^>= 0.6.1.1,
 

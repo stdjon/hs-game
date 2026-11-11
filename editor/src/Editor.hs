@@ -11,6 +11,7 @@ import Editor.Configuration
 import Editor.Options
 import Editor.Process
 import Editor.Win32Clipboard (win32SetClipboardData)
+import TCP.Packet
 import TCP.Server
 
 import DearImGui
@@ -24,6 +25,8 @@ import DearImGui.SDL.OpenGL
 import Graphics.GL
 import SDL hiding (get)
 
+import Control.Concurrent.STM (TChan, atomically, tryReadTChan, writeTChan)
+import Control.Concurrent (forkIO, threadDelay)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
 import Control.Monad.Extra (ifM, whenM)
@@ -84,6 +87,21 @@ launchGame appState = do
         "Launch failed."
         appState
 
+runPacketServer :: TChan Packet -> AppState -> IO ()
+runPacketServer tChanToClient appState = do
+    let tChanFromClient = pcIn appState
+    void $ forkIO $ loop tChanFromClient tChanToClient
+  where
+    loop tChanFromClient' tChanToClient' = do
+        mPacketIn <- atomically $ tryReadTChan tChanFromClient'
+        case mPacketIn of
+            Just packet@(PongPacket n) -> do
+                putStrLn $ "Server got " <> show packet
+                atomically $ writeTChan tChanToClient' $ PingPacket n
+            _ -> return ()
+        threadDelay 250000
+        loop tChanFromClient' tChanToClient'
+
 loadFont :: String -> IO Font
 loadFont path =
     withCString path $ \cstr ->
@@ -111,7 +129,8 @@ runEditor' opts = do
             glContext <- createContexts window
             initBackends window glContext
             liftIO $ do
-                void serveTCP
+                (_thId, pcOut) <- serveTCP (pcIn appState)
+                runPacketServer pcOut appState
                 font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
                 flip evalStateT appState $ mainLoop window font
                 closeAppState appState

@@ -4,7 +4,9 @@ import DB.Database
 import DB.Schema
 import Editor.Configuration
 import Editor.Options
+import TCP.Packet
 
+import Control.Concurrent.STM (TChan, atomically, newTChan)
 import Control.Monad (forM)
 import Control.Monad.Logger (runNoLoggingT)
 import Control.Monad.Trans.State.Lazy (StateT)
@@ -19,7 +21,8 @@ data AppState = AppState {
     maximized :: IORef Bool,
     logs :: IORef (Seq String),
     database :: DB,
-    logFn :: String -> AppState'
+    logFn :: String -> AppState',
+    pcIn :: TChan Packet
 }
 
 type AppStateT' a = StateT AppState IO a
@@ -34,7 +37,8 @@ newAppState opts guiLog = do
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
-        return $ AppState config showDemo' maximized' logs' db' guiLog
+        pc <- atomically newTChan
+        return $ AppState config showDemo' maximized' logs' db' guiLog pc
 
 closeAppState :: AppState -> IO ()
 closeAppState appState = destroyDB $ database appState
