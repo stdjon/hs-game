@@ -15,7 +15,14 @@ import TCP.Packet
 
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.MVar (MVar, newEmptyMVar, newMVar, putMVar)
-import Control.Monad (void)
+import Control.Concurrent.STM (
+    TChan,
+    atomically,
+    newTChan,
+    tryReadTChan,
+    writeTChan,
+ )
+import Control.Monad (forM_, void)
 import Data.IORef
 import Effectful
 import Effectful.Dispatch.Dynamic
@@ -24,11 +31,14 @@ import Network.Simple.TCP (connect)
 --
 
 data ConnectTCPE :: Effect where
-    ConnectTCP :: Bool -> ConnectTCPE m (IORef Bool, MVar ())
+    ConnectTCP ::
+        Bool -> ConnectTCPE m (IORef Bool, MVar (), TChan Packet, TChan Packet)
 
 type instance DispatchOf ConnectTCPE = Dynamic
 
-connectTCP :: (ConnectTCPE :> es) => Bool -> Eff es (IORef Bool, MVar ())
+connectTCP ::
+    (ConnectTCPE :> es) =>
+    Bool -> Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
 connectTCP b = send $ ConnectTCP b
 
 runConnectTCPE ::
@@ -38,35 +48,47 @@ runConnectTCPE = interpret $ \env -> \case
 
 --
 
-connectTCP' :: (IOE :> es) => Bool -> Eff es (IORef Bool, MVar ())
+connectTCP' ::
+    (IOE :> es) => Bool -> Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
 connectTCP' doConnect = do
     aliveRef <- liftIO $ newIORef True
+    tChanFromServer <- liftIO $ atomically newTChan
+    tChanToServer <- liftIO $ atomically newTChan
     if doConnect
-        then connectTCP_ aliveRef
+        then connectTCP_ aliveRef tChanFromServer tChanToServer
         else do
             doneMVar <- liftIO $ newMVar ()
-            return (aliveRef, doneMVar)
+            return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
 
-connectTCP_ :: (IOE :> es) => IORef Bool -> Eff es (IORef Bool, MVar ())
-connectTCP_ aliveRef = do
+connectTCP_ ::
+    (IOE :> es) =>
+    IORef Bool ->
+    TChan Packet ->
+    TChan Packet ->
+    Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
+connectTCP_ aliveRef tChanFromServer tChanToServer = do
     doneMVar <- liftIO newEmptyMVar
     void $ liftIO $ forkIO $ connect "localhost" "4202" $ \(socket, remoteAddr) -> do
         putStrLn $ "TCP connection to " <> show remoteAddr <> " " <> show socket
-        loop socket aliveRef doneMVar
-    return (aliveRef, doneMVar)
+        loop socket doneMVar
+    return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
   where
-    loop socket' aliveRef' doneMVar' = do
-        mPacket <- liftIO $ recvPacket socket'
-        case mPacket of
-            Just packet@(PingPacket n) -> do
-                putStrLn $ "Client got " <> show packet
-                alive <- readIORef aliveRef'
-                if alive
-                    then do
-                        liftIO $ sendPacket socket' $ PongPacket (n + 1)
-                        liftIO $ threadDelay 1000000
-                        loop socket' aliveRef' doneMVar'
-                    else do
-                        liftIO $ sendPacket socket' ByePacket
-                        liftIO $ putMVar doneMVar' ()
-            _ -> return ()
+    loop socket' doneMVar' = do
+        -- TODO: version of this loop that doesn't need threadDelays
+        alive <- readIORef aliveRef
+        if alive
+            then do
+                threadDelay 500000
+                mPacketOut <- atomically $ tryReadTChan tChanToServer
+                forM_ mPacketOut (sendPacket socket')
+                threadDelay 500000
+                mPacketIn <- recvPacket socket'
+                case mPacketIn of
+                    Just packet -> do
+                        atomically $ writeTChan tChanFromServer packet
+                    _ -> return ()
+                loop socket' doneMVar'
+            else do
+                putStrLn "Sending ByePacket…"
+                sendPacket socket' ByePacket
+                putMVar doneMVar' ()

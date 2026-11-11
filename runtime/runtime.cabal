@@ -65,6 +65,7 @@ common depends
         linear >= 1.23.3 && < 1.24,
         network-simple >= 0.4.5 && < 0.5,
         optparse-applicative >= 0.19.0.0 && < 0.20,
+        stm ^>= 2.5.3.1,
         text >= 2.1.4 && < 2.2,
 
 library
