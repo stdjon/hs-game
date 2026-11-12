@@ -1,3 +1,5 @@
+{-# LANGUAGE NumericUnderscores #-}
+
 module TCP.Server where
 
 import TCP.Packet
@@ -15,11 +17,10 @@ serveTCP tChanFromClient tChanToClient = liftIO $ do
         void $ loop socket
   where
     loop socket' = do
-        -- TODO: version of this loop that doesn't need threadDelays
-        threadDelay 500000
+        -- TODO: version of this loop that doesn't need threadDelay
+        threadDelay 500_000
         sendPackets socket'
-        threadDelay 500000
-        mPacketIn <- recvPacket socket'
+        mPacketIn <- recvPacket socket' -- risk of blocking here
         case mPacketIn of
             Just ByePacket -> do
                 putStrLn "Received ByePacket"

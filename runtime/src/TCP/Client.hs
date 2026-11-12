@@ -2,6 +2,7 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE NumericUnderscores #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -74,14 +75,13 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
     return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
   where
     loop socket' doneMVar' = do
-        -- TODO: version of this loop that doesn't need threadDelays
+        -- TODO: version of this loop that doesn't need threadDelay
         alive <- readIORef aliveRef
         if alive
             then do
-                threadDelay 500000
+                threadDelay 500_000
                 sendPackets socket'
-                threadDelay 500000
-                mPacketIn <- recvPacket socket'
+                mPacketIn <- recvPacket socket' -- risk of blocking here
                 case mPacketIn of
                     Just packet -> do
                         atomically $ writeTChan tChanFromServer packet
