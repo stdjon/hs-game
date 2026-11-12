@@ -9,6 +9,15 @@ editor:
 
 runtime:
 	cabal v2-build nuklear sdl share runtime
+
+nuklear:
+	cabal v2-build nuklear
+
+sdl:
+	cabal v2-build sdl
+
+share:
+	cabal v2-build share
 else
 all: editor runtime
 # We want QuickFix to work when building from inside Vim.
