@@ -3,6 +3,7 @@
 module TCP.Packet where
 
 import Control.Concurrent (yield)
+import Control.Exception (bracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import qualified Data.Binary.Get as G
 import qualified Data.Binary.Put as P
@@ -39,8 +40,8 @@ packetHeaderBS = C.pack PACKET_HEADER
 
 myRecv :: (MonadIO m) => Socket -> Int -> m (Maybe ByteString)
 myRecv socket len = liftIO $ do
-    bytes <- mallocBytes len
-    recvBytes bytes len bytes
+    bracket (mallocBytes len) free $
+        \bytes -> recvBytes bytes len bytes
   where
     recvBytes bytes readLen ptr = do
         len' <- recvBufNoWait socket ptr readLen
@@ -56,7 +57,6 @@ myRecv socket len = liftIO $ do
                     recvBytes bytes newLen ptr'
             else do
                 lst <- peekArray len bytes
-                free bytes
                 return $ Just $ B.pack lst
 
 recvPacketData :: (MonadIO m) => Socket -> m (Maybe ByteString)
