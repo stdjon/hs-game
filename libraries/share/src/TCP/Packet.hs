@@ -51,8 +51,9 @@ myRecv socket len = liftIO $ do
                     yield
                     recvBytes bytes readLen ptr
                 _ -> do
-                    let ptr' = ptr `plusPtr` len'
-                    recvBytes bytes len' ptr'
+                    let newLen = readLen - len'
+                        ptr' = ptr `plusPtr` len'
+                    recvBytes bytes newLen ptr'
             else do
                 lst <- peekArray len bytes
                 free bytes
