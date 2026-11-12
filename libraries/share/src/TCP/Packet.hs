@@ -12,6 +12,7 @@ import qualified Data.ByteString.Char8 as C
 import Data.Word (Word32)
 import Foreign.Marshal.Alloc (mallocBytes)
 import Foreign.Marshal.Array (peekArray)
+import Foreign.Ptr (plusPtr)
 import Network.Simple.TCP
 import Network.Socket (recvBufNoWait)
 
@@ -39,20 +40,22 @@ packetHeaderBS = C.pack PACKET_HEADER
 myRecv :: (MonadIO m) => Socket -> Int -> m (Maybe ByteString)
 myRecv socket len = liftIO $ do
     bytes <- mallocBytes len
-    len' <- recvBufNoWait socket bytes len
-    if len' < len
-        then case len' of
-            -2 -> return Nothing
-            -1 -> do
-                yield
-                myRecv socket len
-            _ -> do
-                putStrLn $ "recv: " <> show len' <> " of " <> show len
-                -- TODO: handle this case with another recv to the remaining buffer
-                return Nothing
-        else do
-            lst <- peekArray len bytes
-            return $ Just $ B.pack lst
+    recvBytes bytes len bytes
+  where
+    recvBytes bytes readLen ptr = do
+        len' <- recvBufNoWait socket ptr readLen
+        if len' < readLen
+            then case len' of
+                -2 -> return Nothing
+                -1 -> do
+                    yield
+                    recvBytes bytes readLen ptr
+                _ -> do
+                    let ptr' = ptr `plusPtr` len'
+                    recvBytes bytes len' ptr'
+            else do
+                lst <- peekArray len bytes
+                return $ Just $ B.pack lst
 
 
 recvPacketData :: (MonadIO m) => Socket -> m (Maybe ByteString)
