@@ -92,6 +92,7 @@ runPacketServer appState = do
     let fromClient = tcFromClient appState
         toClient = tcToClient appState
     _thId <- serveTCP fromClient toClient
+    atomically $ writeTChan toClient $ PingPacket 0
     void $ forkIO $ loop fromClient toClient
   where
     loop fromClient' toClient' = do

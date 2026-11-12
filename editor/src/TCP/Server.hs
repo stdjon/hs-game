@@ -12,7 +12,6 @@ serveTCP :: (MonadIO m) => TChan Packet -> TChan Packet -> m ThreadId
 serveTCP tChanFromClient tChanToClient = liftIO $ do
     forkIO $ serve (Host "localhost") "4202" $ \(socket, remoteAddr) -> do
         putStrLn $ "TCP connection from " <> show remoteAddr <> " " <> show socket
-        sendPacket socket $ PingPacket 0
         void $ loop socket
   where
     loop socket' = do
