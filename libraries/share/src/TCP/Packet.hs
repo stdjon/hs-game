@@ -10,7 +10,7 @@ import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Char8 as C
 import Data.Word (Word32)
-import Foreign.Marshal.Alloc (mallocBytes)
+import Foreign.Marshal.Alloc (free, mallocBytes)
 import Foreign.Marshal.Array (peekArray)
 import Foreign.Ptr (plusPtr)
 import Network.Simple.TCP
@@ -55,8 +55,8 @@ myRecv socket len = liftIO $ do
                     recvBytes bytes len' ptr'
             else do
                 lst <- peekArray len bytes
+                free bytes
                 return $ Just $ B.pack lst
-
 
 recvPacketData :: (MonadIO m) => Socket -> m (Maybe ByteString)
 recvPacketData socket = do
