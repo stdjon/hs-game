@@ -63,6 +63,7 @@ common depends
         mtl ^>= 2.3.1,
         persistent ^>= 2.18.1.0,
         persistent-sqlite ^>= 2.13.3.1,
+        network ^>= 3.2.12.0,
         network-simple ^>= 0.4.5,
         resource-pool ^>= 0.5.1.0,
         text ^>= 2.1.4,

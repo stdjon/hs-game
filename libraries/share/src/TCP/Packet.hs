@@ -2,6 +2,7 @@
 
 module TCP.Packet where
 
+import Control.Concurrent (yield)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import qualified Data.Binary.Get as G
 import qualified Data.Binary.Put as P
@@ -9,7 +10,10 @@ import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
 import qualified Data.ByteString.Char8 as C
 import Data.Word (Word32)
+import Foreign.Marshal.Alloc (mallocBytes)
+import Foreign.Marshal.Array (peekArray)
 import Network.Simple.TCP
+import Network.Socket (recvBufNoWait)
 
 data Packet
     = ByePacket
@@ -32,20 +36,39 @@ pattern PONG_HEADER = "pong"
 packetHeaderBS :: ByteString
 packetHeaderBS = C.pack PACKET_HEADER
 
+myRecv :: (MonadIO m) => Socket -> Int -> m (Maybe ByteString)
+myRecv socket len = liftIO $ do
+    bytes <- mallocBytes len
+    len' <- recvBufNoWait socket bytes len
+    if len' < len
+        then case len' of
+            -2 -> return Nothing
+            -1 -> do
+                yield
+                myRecv socket len
+            _ -> do
+                putStrLn $ "recv: " <> show len' <> " of " <> show len
+                -- TODO: handle this case with another recv to the remaining buffer
+                return Nothing
+        else do
+            lst <- peekArray len bytes
+            return $ Just $ B.pack lst
+
+
 recvPacketData :: (MonadIO m) => Socket -> m (Maybe ByteString)
 recvPacketData socket = do
-    recv socket 4
+    myRecv socket 4
         >>= maybe
             (return Nothing)
             ( \packetHdr -> do
                 if packetHdr == packetHeaderBS
                     then do
-                        recv socket 4
+                        myRecv socket 4
                             >>= maybe
                                 (return Nothing)
                                 ( \lenBS -> do
                                     len <- byteStringToWord32 lenBS
-                                    recv socket $ fromIntegral len
+                                    myRecv socket $ fromIntegral len
                                 )
                     else return Nothing
             )

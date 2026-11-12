@@ -28,6 +28,7 @@ import Data.IORef
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Network.Simple.TCP (connect)
+import Network.Socket (SocketOption (..), setSocketOption)
 
 --
 
@@ -71,6 +72,7 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
     doneMVar <- liftIO newEmptyMVar
     void $ liftIO $ forkIO $ connect "localhost" "4202" $ \(socket, remoteAddr) -> do
         putStrLn $ "TCP connection to " <> show remoteAddr <> " " <> show socket
+        setSocketOption socket RecvTimeOut 500_000
         loop socket doneMVar
     return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
   where
@@ -81,7 +83,7 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
             then do
                 threadDelay 500_000
                 sendPackets socket'
-                mPacketIn <- recvPacket socket' -- risk of blocking here
+                mPacketIn <- recvPacket socket'
                 case mPacketIn of
                     Just packet -> do
                         atomically $ writeTChan tChanFromServer packet
