@@ -29,7 +29,7 @@ import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.STM (atomically, tryReadTChan, writeTChan)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, unless, void, when)
-import Control.Monad.Extra (ifM, whenM)
+import Control.Monad.Extra (ifM, unlessM, whenM)
 import Control.Monad.Managed
 import Control.Monad.Trans.Reader (runReaderT)
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
@@ -71,21 +71,25 @@ clearLog appState = do
 
 buildGame :: AppState -> IO ()
 buildGame appState = do
-    createNewProcess
-        (proc "cabal" ["build", "runtime"])
-        "Building game!"
-        "Build succeeded."
-        "Build failed."
-        appState
+    unlessM (readIORef $ executing appState) $ do
+        writeIORef (executing appState) True
+        createNewProcess
+            (proc "cabal" ["build", "runtime"])
+            "Building game!"
+            "Build succeeded."
+            "Build failed."
+            appState
 
 launchGame :: AppState -> IO ()
 launchGame appState = do
-    createNewProcess
-        (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
-        "Launching game!"
-        "Launch succeeded."
-        "Launch failed."
-        appState
+    unlessM (readIORef $ executing appState) $ do
+        writeIORef (executing appState) True
+        createNewProcess
+            (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
+            "Launching game!"
+            "Launch succeeded."
+            "Launch failed."
+            appState
 
 runPacketServer :: AppState -> IO ()
 runPacketServer appState = do
@@ -255,13 +259,15 @@ dbWindow = do
 
 buttonsWindow :: AppState'
 buttonsWindow = do
+    disabled' <- gets executing
     appState <- get
     liftIO $ withWindowOpen "Controls" $ do
-        button "Build" >>= \clicked ->
-            when clicked $ buildGame appState
-        sameLine
-        button "Launch" >>= \clicked ->
-            when clicked $ launchGame appState
+        withDisabled disabled' $ do
+            button "Build" >>= \clicked ->
+                when clicked $ buildGame appState
+            sameLine
+            button "Launch" >>= \clicked ->
+                when clicked $ launchGame appState
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessQuit $ do

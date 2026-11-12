@@ -7,6 +7,7 @@ import Control.Exception (catch)
 import Control.Monad (void, when)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
+import Data.IORef (writeIORef)
 import Data.Text (unpack)
 import Data.Text.IO (hGetLine)
 import System.Exit (ExitCode (..))
@@ -84,8 +85,9 @@ createNewProcess ::
     AppState ->
     IO ()
 createNewProcess prc startStr successStr failStr appState =
-    liftIO
-        $ void
-        $ forkIO
-        $ flip evalStateT appState
-        $ createNewProcess' prc startStr successStr failStr
+    liftIO $
+        void $
+            forkIO $ do
+                flip evalStateT appState $
+                    createNewProcess' prc startStr successStr failStr
+                writeIORef (executing appState) False

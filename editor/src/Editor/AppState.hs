@@ -19,6 +19,7 @@ data AppState = AppState {
     configuration :: Configuration,
     showDemo :: IORef Bool,
     maximized :: IORef Bool,
+    executing :: IORef Bool,
     logs :: IORef (Seq String),
     database :: DB,
     logFn :: String -> AppState',
@@ -35,6 +36,7 @@ newAppState opts guiLog = do
     forM mConfiguration $ \config -> do
         showDemo' <- newIORef False
         maximized' <- newIORef (not $ windowed opts)
+        executing' <- newIORef False
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
@@ -45,6 +47,7 @@ newAppState opts guiLog = do
                 configuration = config,
                 showDemo = showDemo',
                 maximized = maximized',
+                executing = executing',
                 logs = logs',
                 database = db',
                 logFn = guiLog,
