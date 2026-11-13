@@ -56,17 +56,16 @@ myRecv socket len = liftIO $ do
                         ptr' = ptr `plusPtr` len'
                     recvBytes bytes newLen ptr'
             else do
-                lst <- peekArray len bytes
-                return $ Just $ B.pack lst
+                Just . B.pack <$> peekArray len bytes
 
 recvPacketData :: (MonadIO m) => Socket -> m (Maybe ByteString)
-recvPacketData socket = do
+recvPacketData socket =
     myRecv socket 4
         >>= maybe
             (return Nothing)
-            ( \packetHdr -> do
+            ( \packetHdr ->
                 if packetHdr == packetHeaderBS
-                    then do
+                    then
                         myRecv socket 4
                             >>= maybe
                                 (return Nothing)
@@ -103,7 +102,7 @@ sendPacketData socket ioBS = do
     send socket packBS
 
 sendPacket :: (MonadIO m) => Socket -> Packet -> m ()
-sendPacket s p = do
+sendPacket s p =
     sendPacketData s $ case p of
         ByePacket -> sendByePacket_
         PingPacket n -> sendPingPacket_ n
@@ -124,21 +123,17 @@ sendByePacket_ :: (MonadIO m) => m ByteString
 sendByePacket_ = return $ C.pack BYE_HEADER
 
 recvPingPacket_ :: (MonadIO m) => ByteString -> m (Maybe Packet)
-recvPingPacket_ body = do
-    n <- byteStringToWord32 body
-    return $ Just $ PingPacket n
+recvPingPacket_ body =
+    Just . PingPacket <$> byteStringToWord32 body
 
 sendPingPacket_ :: (MonadIO m) => Word32 -> m ByteString
-sendPingPacket_ n = do
-    nBS <- word32ToByteString n
-    return $ C.pack PING_HEADER <> nBS
+sendPingPacket_ n =
+    (C.pack PING_HEADER <>) <$> word32ToByteString n
 
 recvPongPacket_ :: (MonadIO m) => ByteString -> m (Maybe Packet)
-recvPongPacket_ body = do
-    n <- byteStringToWord32 body
-    return $ Just $ PongPacket n
+recvPongPacket_ body =
+    Just . PongPacket <$> byteStringToWord32 body
 
 sendPongPacket_ :: (MonadIO m) => Word32 -> m ByteString
-sendPongPacket_ n = do
-    nBS <- word32ToByteString n
-    return $ C.pack PONG_HEADER <> nBS
+sendPongPacket_ n =
+    (C.pack PONG_HEADER <>) <$> word32ToByteString n
