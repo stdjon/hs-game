@@ -28,7 +28,7 @@ import SDL hiding (get)
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.STM (atomically, tryReadTChan, writeTChan)
 import Control.Exception (bracket, bracket_)
-import Control.Monad (forM_, unless, void, when)
+import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (ifM, unlessM, whenM)
 import Control.Monad.Managed
 import Control.Monad.Trans.Reader (runReaderT)
@@ -171,14 +171,14 @@ mainMenu window = do
     liftIO $ do
         withMainMenuBarOpen $ do
             withMenuOpen "Game" $ do
-                menuItem "Build     (^B)" >>= \m ->
+                menuItem "Build     ^B" >>= \m ->
                     when m $ buildGame appState
-                menuItem "Launch    (^L)" >>= \m ->
+                menuItem "Launch    ^L" >>= \m ->
                     when m $ launchGame appState
             withMenuOpen "Log" $ do
-                menuItem "Clear     (^K)" >>= \m ->
+                menuItem "Clear     ^K" >>= \m ->
                     when m $ clearLog appState
-                menuItem "Copy      (^C)" >>= \m ->
+                menuItem "Copy      ^C" >>= \m ->
                     when m $ copyLogStrings appState
             -- separator
             text "    "
@@ -270,7 +270,7 @@ buttonsWindow = do
                 when clicked $ launchGame appState
 
 mainLoop :: Window -> Font -> AppState'
-mainLoop window font = unlessQuit $ do
+mainLoop window font = unlessM gotQuitEvent $ do
     startFrame
     ref <- gets showDemo
     mainMenu window
@@ -306,10 +306,6 @@ mainLoop window font = unlessQuit $ do
         openGL3RenderDrawData =<< getDrawData
         glSwapWindow window
         mainLoop window font
-
-    unlessQuit cb = do
-        shouldQuit <- gotQuitEvent
-        unless shouldQuit cb
 
     gotQuitEvent = do
         ev <- pollEventWithImGui
