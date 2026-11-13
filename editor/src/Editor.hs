@@ -9,7 +9,7 @@ import DB.Schema
 import Editor.AppState
 import Editor.Configuration
 import Editor.Options
-import Editor.Process
+import Editor.Windows.ControlWindow
 import Editor.Windows.LogWindow
 import TCP.Packet
 import TCP.Server
@@ -70,7 +70,6 @@ import Database.Esqueleto.Experimental (
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
-import System.Process (proc)
 
 pattern GUI_LOG_LEN :: Int
 pattern GUI_LOG_LEN = 64
@@ -87,28 +86,6 @@ guiLog l = do
 setShouldQuit :: AppState -> IO ()
 setShouldQuit appState = do
     liftIO $ writeIORef (shouldQuit appState) True
-
-buildGame :: AppState -> IO ()
-buildGame appState = do
-    unlessM (readIORef $ executing appState) $ do
-        writeIORef (executing appState) True
-        createNewProcess
-            (proc "cabal" ["build", "runtime"])
-            "Building game!"
-            "Build succeeded."
-            "Build failed."
-            appState
-
-launchGame :: AppState -> IO ()
-launchGame appState = do
-    unlessM (readIORef $ executing appState) $ do
-        writeIORef (executing appState) True
-        createNewProcess
-            (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
-            "Launching game!"
-            "Launch succeeded."
-            "Launch failed."
-            appState
 
 runPacketServer :: AppState -> IO ()
 runPacketServer appState = do
@@ -257,18 +234,6 @@ dbWindow = do
         users <- from $ table @Users
         return $ users ^. UsersName
 
-buttonsWindow :: AppState'
-buttonsWindow = do
-    disabled' <- gets executing
-    appState <- get
-    liftIO $ withWindowOpen "Controls" $ do
-        withDisabled disabled' $ do
-            button "Build" >>= \clicked ->
-                when clicked $ buildGame appState
-            sameLine
-            button "Launch" >>= \clicked ->
-                when clicked $ launchGame appState
-
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessM gotQuitEvent $ do
     startFrame
@@ -290,7 +255,7 @@ mainLoop window font = unlessM gotQuitEvent $ do
                 when clicked $ openPopup "My Modal Example"
     logWindow
     dbWindow
-    buttonsWindow
+    controlWindow
     finishFrame
   where
     startFrame = do

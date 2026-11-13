@@ -89,6 +89,7 @@ library
         Editor.Options,
         Editor.Process,
         Editor.Win32Clipboard,
+        Editor.Windows.ControlWindow,
         Editor.Windows.LogWindow,
         TCP.Server,
 
