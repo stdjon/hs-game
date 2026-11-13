@@ -129,7 +129,7 @@ runEditor = do
 runEditor' :: Options -> IO ()
 runEditor' opts = do
     initializeAll
-    mAppState <- newAppState opts guiLog
+    mAppState <- createAppState opts guiLog
     forM_ mAppState $ \appState ->
         runManaged $ do
             window <- createWindow' (windowed opts)
@@ -139,7 +139,7 @@ runEditor' opts = do
                 runPacketServer appState
                 font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
                 flip evalStateT appState $ mainLoop window font
-                closeAppState appState
+                destroyAppState appState
   where
     createWindow' windowed' = do
         window <- do

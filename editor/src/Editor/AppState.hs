@@ -30,8 +30,8 @@ data AppState = AppState {
 type AppStateT' a = StateT AppState IO a
 type AppState' = AppStateT' ()
 
-newAppState :: Options -> (String -> AppState') -> IO (Maybe AppState)
-newAppState opts guiLog = do
+createAppState :: Options -> (String -> AppState') -> IO (Maybe AppState)
+createAppState opts guiLog = do
     mConfiguration <- readConfigFile (cfgpath opts)
     forM mConfiguration $ \config -> do
         showDemo' <- newIORef False
@@ -55,5 +55,5 @@ newAppState opts guiLog = do
                 tcToClient = tcOut
             }
 
-closeAppState :: AppState -> IO ()
-closeAppState appState = destroyDB $ database appState
+destroyAppState :: AppState -> IO ()
+destroyAppState appState = destroyDB $ database appState
