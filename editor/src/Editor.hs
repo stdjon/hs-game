@@ -25,7 +25,7 @@ import DearImGui.Raw.Font.Config (FontConfig (..))
 import DearImGui.SDL (pollEventWithImGui, sdl2NewFrame, sdl2Shutdown)
 import DearImGui.SDL.OpenGL (sdl2InitForOpenGL)
 
-import Graphics.GL (pattern GL_COLOR_BUFFER_BIT, glClear)
+import Graphics.GL (glClear, pattern GL_COLOR_BUFFER_BIT)
 import SDL (
     EventPayload (..),
     Window,
@@ -60,7 +60,6 @@ import Options.Applicative
 
 pattern GUI_LOG_LEN :: Int
 pattern GUI_LOG_LEN = 64
-
 
 -- available in containers 0.8.1
 takeR :: Int -> S.Seq a -> S.Seq a

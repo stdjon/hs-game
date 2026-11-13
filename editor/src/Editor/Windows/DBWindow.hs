@@ -10,9 +10,8 @@ import Editor.Configuration
 
 import Control.Monad (forM_)
 import Control.Monad.IO.Class (liftIO)
-import Control.Monad.Trans.State.Lazy (gets)
 import Control.Monad.Trans.Reader (runReaderT)
-import DearImGui
+import Control.Monad.Trans.State.Lazy (gets)
 import Data.Text (Text)
 import Database.Esqueleto.Experimental (
     Value,
@@ -22,6 +21,7 @@ import Database.Esqueleto.Experimental (
     unValue,
     (^.),
  )
+import DearImGui
 
 dbWindow :: AppState'
 dbWindow = do
@@ -39,4 +39,3 @@ dbWindow = do
     query = select $ do
         users <- from $ table @Users
         return $ users ^. UsersName
-

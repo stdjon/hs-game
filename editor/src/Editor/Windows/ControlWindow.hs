@@ -6,9 +6,9 @@ import Editor.AppState
 import Editor.Process
 
 import Control.Monad (when)
+import Control.Monad.Extra (unlessM)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Trans.State.Lazy (get, gets)
-import Control.Monad.Extra (unlessM)
 import Data.IORef (readIORef, writeIORef)
 import DearImGui
 import System.Process (proc)

@@ -42,5 +42,3 @@ logWindow = do
             button "Copy" >>= \clicked ->
                 when clicked $ copyLogStrings appState
             forM_ ls $ \l -> text (T.pack l)
-
-
