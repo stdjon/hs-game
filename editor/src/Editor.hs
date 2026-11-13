@@ -69,6 +69,10 @@ clearLog appState = do
     let logRef = logs appState
     liftIO $ writeIORef logRef S.empty
 
+setShouldQuit :: AppState -> IO ()
+setShouldQuit appState = do
+    liftIO $ writeIORef (shouldQuit appState) True
+
 buildGame :: AppState -> IO ()
 buildGame appState = do
     unlessM (readIORef $ executing appState) $ do
@@ -170,6 +174,9 @@ mainMenu window = do
     appState <- get
     liftIO $ do
         withMainMenuBarOpen $ do
+            withMenuOpen "File" $ do
+                menuItem "Quit     *F4" >>= \m ->
+                    when m $ setShouldQuit appState
             withMenuOpen "Game" $ do
                 menuItem "Build     ^B" >>= \m ->
                     when m $ buildGame appState
@@ -311,7 +318,7 @@ mainLoop window font = unlessM gotQuitEvent $ do
         ev <- pollEventWithImGui
         case ev of
             Nothing ->
-                return False
+                gets shouldQuit >>= liftIO . readIORef
             Just event ->
                 (isQuit event ||) <$> gotQuitEvent
 
