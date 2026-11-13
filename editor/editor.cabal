@@ -89,6 +89,7 @@ library
         Editor.Options,
         Editor.Process,
         Editor.Win32Clipboard,
+        Editor.Windows.LogWindow,
         TCP.Server,
 
     -- LANGUAGE extensions used by modules in this package.

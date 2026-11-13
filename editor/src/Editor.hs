@@ -10,7 +10,7 @@ import Editor.AppState
 import Editor.Configuration
 import Editor.Options
 import Editor.Process
-import Editor.Win32Clipboard (win32SetClipboardData)
+import Editor.Windows.LogWindow
 import TCP.Packet
 import TCP.Server
 
@@ -56,11 +56,9 @@ import Control.Monad.Managed
 import Control.Monad.Trans.Reader (runReaderT)
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
 import Data.Bits ((.|.))
-import Data.Foldable (toList)
 import Data.IORef (readIORef, writeIORef)
-import Data.List (intercalate)
 import qualified Data.Sequence as S
-import Data.Text (Text, pack)
+import Data.Text (Text)
 import Database.Esqueleto.Experimental (
     Value,
     from,
@@ -69,7 +67,7 @@ import Database.Esqueleto.Experimental (
     unValue,
     (^.),
  )
-import Foreign.C.String (withCString, withCStringLen)
+import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
 import System.Process (proc)
@@ -85,11 +83,6 @@ guiLog l = do
     let dropCount = S.length ls - GUI_LOG_LEN
         newData = S.drop dropCount $ ls S.|> l
     liftIO $ writeIORef logRef newData
-
-clearLog :: AppState -> IO ()
-clearLog appState = do
-    let logRef = logs appState
-    liftIO $ writeIORef logRef S.empty
 
 setShouldQuit :: AppState -> IO ()
 setShouldQuit appState = do
@@ -217,14 +210,6 @@ mainMenu window = do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
 
-copyLogStrings :: AppState -> IO ()
-copyLogStrings appState = do
-    let logRef = logs appState
-    ls <- readIORef logRef
-    let string = intercalate "\n" (toList ls) <> "\n"
-    -- TODO: would be nice to support non-Win32 systems here too…
-    withCStringLen string $ uncurry win32SetClipboardData
-
 keyboardShortcuts :: AppState'
 keyboardShortcuts = do
     let (ImGuiKey ctrl) = ImGuiMod_Ctrl
@@ -254,20 +239,6 @@ keyboardShortcuts = do
             ctrl_c
             ImGuiInputFlags_RouteAlways
             >>= \pressed -> do when pressed (copyLogStrings appState)
-
-logWindow :: AppState'
-logWindow = do
-    logRef <- gets logs
-    appState <- get
-    liftIO $ do
-        ls <- readIORef logRef
-        withWindowOpen "Log" $ do
-            button "Clear" >>= \clicked ->
-                when clicked $ clearLog appState
-            sameLine
-            button "Copy" >>= \clicked ->
-                when clicked $ copyLogStrings appState
-            forM_ ls $ \l -> text (pack l)
 
 dbWindow :: AppState'
 dbWindow = do
