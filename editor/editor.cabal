@@ -90,6 +90,7 @@ library
         Editor.Process,
         Editor.Win32Clipboard,
         Editor.Windows.ControlWindow,
+        Editor.Windows.DBWindow,
         Editor.Windows.LogWindow,
         TCP.Server,
 

@@ -1,15 +1,12 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE PatternSynonyms #-}
-{-# LANGUAGE TypeApplications #-}
 
 module Editor (runEditor) where
 
-import DB.Database
-import DB.Schema
 import Editor.AppState
-import Editor.Configuration
 import Editor.Options
 import Editor.Windows.ControlWindow
+import Editor.Windows.DBWindow
 import Editor.Windows.LogWindow
 import TCP.Packet
 import TCP.Server
@@ -53,20 +50,10 @@ import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (ifM, unlessM, whenM)
 import Control.Monad.Managed
-import Control.Monad.Trans.Reader (runReaderT)
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
 import Data.Bits ((.|.))
 import Data.IORef (readIORef, writeIORef)
 import qualified Data.Sequence as S
-import Data.Text (Text)
-import Database.Esqueleto.Experimental (
-    Value,
-    from,
-    select,
-    table,
-    unValue,
-    (^.),
- )
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
@@ -216,23 +203,6 @@ keyboardShortcuts = do
             ctrl_c
             ImGuiInputFlags_RouteAlways
             >>= \pressed -> do when pressed (copyLogStrings appState)
-
-dbWindow :: AppState'
-dbWindow = do
-    dbpath <- cfgDatabasePath <$> gets configuration
-    db <- gets database
-    liftIO $
-        flip runReaderT db $
-            withWindowOpen "DB" $ do
-                text $ "DB: " <> dbpath
-                sql <- runDB query
-                forM_ sql $ \v ->
-                    bulletText (unValue v)
-  where
-    query :: DBAction [Value Text]
-    query = select $ do
-        users <- from $ table @Users
-        return $ users ^. UsersName
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessM gotQuitEvent $ do
