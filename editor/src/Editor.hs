@@ -61,13 +61,16 @@ import Options.Applicative
 pattern GUI_LOG_LEN :: Int
 pattern GUI_LOG_LEN = 64
 
+
+-- available in containers 0.8.1
+takeR :: Int -> S.Seq a -> S.Seq a
+takeR n s = S.drop (S.length s - n) s
+
 guiLog :: String -> AppState'
 guiLog l = do
     logRef <- gets logs
     ls <- liftIO $ readIORef logRef
-    -- 'DS.drop dropCount' could be 'DS.takeR GUI_LOG_LEN' with containers 0.8.1
-    let dropCount = S.length ls - GUI_LOG_LEN
-        newData = S.drop dropCount $ ls S.|> l
+    let newData = takeR GUI_LOG_LEN $ ls S.|> l
     liftIO $ writeIORef logRef newData
 
 setShouldQuit :: AppState -> IO ()
