@@ -4,6 +4,7 @@
 module Editor (runEditor) where
 
 import Editor.AppState
+import Editor.KeyboardShortcuts
 import Editor.Options
 import Editor.Windows.ControlWindow
 import Editor.Windows.DBWindow
@@ -51,7 +52,6 @@ import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (ifM, unlessM, whenM)
 import Control.Monad.Managed
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
-import Data.Bits ((.|.))
 import Data.IORef (readIORef, writeIORef)
 import qualified Data.Sequence as S
 import Foreign.C.String (withCString)
@@ -176,36 +176,6 @@ mainMenu window = do
                 when change $ do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
-
-keyboardShortcuts :: AppState'
-keyboardShortcuts = do
-    let (ImGuiKey ctrl) = ImGuiMod_Ctrl
-        (ImGuiKey keyb) = ImGuiKey_B
-        (ImGuiKey keyc) = ImGuiKey_C
-        (ImGuiKey keyk) = ImGuiKey_K
-        (ImGuiKey keyl) = ImGuiKey_L
-        ctrl_b = (fromIntegral $ ctrl .|. fromIntegral keyb) :: Int
-        ctrl_c = (fromIntegral $ ctrl .|. fromIntegral keyc) :: Int
-        ctrl_k = (fromIntegral $ ctrl .|. fromIntegral keyk) :: Int
-        ctrl_l = (fromIntegral $ ctrl .|. fromIntegral keyl) :: Int
-    appState <- get
-    liftIO $ do
-        shortcut
-            ctrl_b
-            ImGuiInputFlags_RouteAlways
-            >>= \pressed -> do when pressed (buildGame appState)
-        shortcut
-            ctrl_l
-            ImGuiInputFlags_RouteAlways
-            >>= \pressed -> do when pressed (launchGame appState)
-        shortcut
-            ctrl_k
-            ImGuiInputFlags_RouteAlways
-            >>= \pressed -> do when pressed (clearLog appState)
-        shortcut
-            ctrl_c
-            ImGuiInputFlags_RouteAlways
-            >>= \pressed -> do when pressed (copyLogStrings appState)
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessM gotQuitEvent $ do

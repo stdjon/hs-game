@@ -86,6 +86,7 @@ library
     other-modules:
         Editor.AppState,
         Editor.Configuration,
+        Editor.KeyboardShortcuts,
         Editor.Options,
         Editor.Process,
         Editor.Win32Clipboard,
