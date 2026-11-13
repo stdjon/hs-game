@@ -15,15 +15,37 @@ import TCP.Packet
 import TCP.Server
 
 import DearImGui
-import DearImGui.OpenGL3
-import qualified DearImGui.Raw as Raw
-import DearImGui.Raw.Font
-import DearImGui.Raw.Font.Config
-import DearImGui.SDL
-import DearImGui.SDL.OpenGL
+import DearImGui.OpenGL3 (
+    openGL3Init,
+    openGL3NewFrame,
+    openGL3RenderDrawData,
+    openGL3Shutdown,
+ )
+import DearImGui.Raw (addConfigFlags)
+import DearImGui.Raw.Font (addFontFromFileTTF)
+import DearImGui.Raw.Font.Config (FontConfig (..))
+import DearImGui.SDL (pollEventWithImGui, sdl2NewFrame, sdl2Shutdown)
+import DearImGui.SDL.OpenGL (sdl2InitForOpenGL)
 
-import Graphics.GL
-import SDL hiding (get)
+import Graphics.GL (pattern GL_COLOR_BUFFER_BIT, glClear)
+import SDL (
+    EventPayload (..),
+    Window,
+    WindowGraphicsContext (..),
+    WindowMode (..),
+    createWindow,
+    defaultOpenGL,
+    defaultWindow,
+    destroyWindow,
+    eventPayload,
+    glCreateContext,
+    glDeleteContext,
+    glSwapWindow,
+    initializeAll,
+    setWindowMode,
+    windowGraphicsContext,
+    windowResizable,
+ )
 
 import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.STM (atomically, tryReadTChan, writeTChan)
@@ -161,7 +183,7 @@ runEditor' opts = do
         glContext <- managed $ bracket (glCreateContext wnd) glDeleteContext
         void $ managed $ bracket createContext destroyContext
         enableKeyboardNav
-        Raw.addConfigFlags ImGuiConfigFlags_NavEnableGamepad
+        addConfigFlags ImGuiConfigFlags_NavEnableGamepad
         return glContext
 
     initBackends wnd glC = do
