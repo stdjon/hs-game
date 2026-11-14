@@ -105,14 +105,14 @@ destroyAppState' ::
     ) =>
     Eff es ()
 destroyAppState' = do
-    rt <- get
+    as <- get
     liftIO $ putStrLn "destroying runtime…"
-    nkDestroyContext $ asNkContext rt
-    nkDestroyUserFont $ asNkUserFont rt
-    closeFont $ asNkFont rt
-    destroyEventHolder $ asEvents rt
-    destroyRenderer $ asRenderer rt
-    destroyWindow $ asWindow rt
+    nkDestroyContext $ asNkContext as
+    nkDestroyUserFont $ asNkUserFont as
+    closeFont $ asNkFont as
+    destroyEventHolder $ asEvents as
+    destroyRenderer $ asRenderer as
+    destroyWindow $ asWindow as
 
 updateAppState' ::
     ( IOE :> es,

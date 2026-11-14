@@ -38,7 +38,7 @@ updateNK ctx cbs = do
         nkLayoutRowPush ctx 0.2
         v <- gets asLogicValue
         value <- nkPropertyI ctx "Int " 0 v 100 1 1
-        when (value /= v) $ modify $ \rt -> rt {asLogicValue = value}
+        when (value /= v) $ modify $ \as -> as {asLogicValue = value}
         nkLayoutRowPush ctx 0.5
         nkTextWrap ctx ""
         nkLayoutRowPush ctx 0.1

@@ -24,12 +24,12 @@ inputButton' ctx button clicks x y down = do
 
 handleEvents :: (NKE :> es, EventsE :> es, State AppState :> es) => Eff es ()
 handleEvents = do
-    rt <- get
-    let ctx = asNkContext rt
+    as <- get
+    let ctx = asNkContext as
     nkInputBegin ctx
-    pollEvents (asEvents rt) $ \case
+    pollEvents (asEvents as) $ \case
         KeyboardEvent _ SDL_SCANCODE_ESCAPE _ _ ->
-            put $ rt {asShouldQuit = True}
+            put $ as {asShouldQuit = True}
         MouseButtonEvent _ b MousePressed c x y ->
             inputButton' ctx b c x y True
         MouseButtonEvent _ b MouseReleased c x y ->

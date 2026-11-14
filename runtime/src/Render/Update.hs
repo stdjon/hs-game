@@ -25,7 +25,7 @@ renderUpdate = do
     void $ renderPresent rnd
     k <- gets asRenderUpdateCount
     -- liftIO $ putStrLn $ "renderUpdate " <> show k
-    modify $ \rt -> rt {asRenderUpdateCount = k + 1}
+    modify $ \as -> as {asRenderUpdateCount = k + 1}
 
 nkRenderCB :: Renderer -> Font -> NkCommand -> IO ()
 nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do
