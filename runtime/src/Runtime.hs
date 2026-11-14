@@ -26,7 +26,7 @@ import Control.Monad.Extra (whenM)
 import Data.IORef (IORef, readIORef, writeIORef)
 import Effectful
 import Effectful.Concurrent (Concurrent, forkIO, runConcurrent)
-import Effectful.State.Static.Local (State, modify, runState)
+import Effectful.State.Static.Shared (State, modify, runState)
 import Options.Applicative
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 

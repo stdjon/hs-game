@@ -10,7 +10,7 @@ import SDL.Events
 
 import Data.Word (Word8)
 import Effectful
-import Effectful.State.Static.Local
+import Effectful.State.Static.Shared
 
 inputButton' ::
     (NKE :> es) =>

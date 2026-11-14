@@ -22,7 +22,7 @@ import SDL.Video
 import Control.Monad.Extra
 import Effectful
 import Effectful.Dispatch.Dynamic
-import Effectful.State.Static.Local
+import Effectful.State.Static.Shared
 
 --
 
