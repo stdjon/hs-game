@@ -19,7 +19,7 @@ import Control.Concurrent.MVar (MVar, newEmptyMVar, newMVar, putMVar)
 import Control.Concurrent.STM (
     TChan,
     atomically,
-    newTChan,
+    newTChanIO,
     tryReadTChan,
     writeTChan,
  )
@@ -54,8 +54,8 @@ connectTCP' ::
     (IOE :> es) => Bool -> Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
 connectTCP' doConnect = do
     aliveRef <- liftIO $ newIORef True
-    tChanFromServer <- liftIO $ atomically newTChan
-    tChanToServer <- liftIO $ atomically newTChan
+    tChanFromServer <- liftIO newTChanIO
+    tChanToServer <- liftIO newTChanIO
     if doConnect
         then connectTCP_ aliveRef tChanFromServer tChanToServer
         else do

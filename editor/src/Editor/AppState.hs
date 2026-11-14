@@ -6,7 +6,7 @@ import Editor.Configuration
 import Editor.Options
 import TCP.Packet
 
-import Control.Concurrent.STM (TChan, atomically, newTChan)
+import Control.Concurrent.STM (TChan, newTChanIO)
 import Control.Monad (forM)
 import Control.Monad.Logger (runNoLoggingT)
 import Control.Monad.Trans.State.Lazy (StateT)
@@ -42,8 +42,8 @@ createAppState opts guiLog = do
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
-        tcIn <- atomically newTChan
-        tcOut <- atomically newTChan
+        tcIn <- newTChanIO
+        tcOut <- newTChanIO
         return $
             AppState {
                 configuration = config,
