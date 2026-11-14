@@ -17,11 +17,16 @@ import Foreign.Ptr (plusPtr)
 import Network.Simple.TCP
 import Network.Socket (recvBufNoWait)
 
+--
+
 data Packet
     = ByePacket
     | PingPacket Word32
     | PongPacket Word32
+    | SetValuePacket Word32
     deriving (Eq, Show)
+
+--
 
 pattern PACKET_HEADER :: String
 pattern PACKET_HEADER = "PCKT"
@@ -35,8 +40,13 @@ pattern PING_HEADER = "ping"
 pattern PONG_HEADER :: String
 pattern PONG_HEADER = "pong"
 
+pattern SET_VALUE_HEADER :: String
+pattern SET_VALUE_HEADER = "setv"
+
 packetHeaderBS :: ByteString
 packetHeaderBS = C.pack PACKET_HEADER
+
+--
 
 myRecv :: (MonadIO m) => Socket -> Int -> m (Maybe ByteString)
 myRecv socket len = liftIO $ do
@@ -89,9 +99,12 @@ recvPacket s = do
                             BYE_HEADER -> recvByePacket_
                             PING_HEADER -> recvPingPacket_ bdy
                             PONG_HEADER -> recvPongPacket_ bdy
+                            SET_VALUE_HEADER -> recvSetValuePacket_ bdy
                             _ -> return Nothing
                     else return Nothing
             )
+
+--
 
 sendPacketData :: (MonadIO m) => Socket -> m ByteString -> m ()
 sendPacketData socket ioBS = do
@@ -107,6 +120,9 @@ sendPacket s p =
         ByePacket -> sendByePacket_
         PingPacket n -> sendPingPacket_ n
         PongPacket n -> sendPongPacket_ n
+        SetValuePacket n -> sendSetValuePacket_ n
+
+--
 
 byteStringToWord32 :: (MonadIO m) => ByteString -> m Word32
 byteStringToWord32 =
@@ -115,6 +131,8 @@ byteStringToWord32 =
 word32ToByteString :: (MonadIO m) => Word32 -> m ByteString
 word32ToByteString =
     return . B.toStrict . P.runPut . P.putWord32be
+
+--
 
 recvByePacket_ :: (MonadIO m) => m (Maybe Packet)
 recvByePacket_ = return $ Just ByePacket
@@ -137,3 +155,11 @@ recvPongPacket_ body =
 sendPongPacket_ :: (MonadIO m) => Word32 -> m ByteString
 sendPongPacket_ n =
     (C.pack PONG_HEADER <>) <$> word32ToByteString n
+
+recvSetValuePacket_ :: (MonadIO m) => ByteString -> m (Maybe Packet)
+recvSetValuePacket_ body =
+    Just . SetValuePacket <$> byteStringToWord32 body
+
+sendSetValuePacket_ :: (MonadIO m) => Word32 -> m ByteString
+sendSetValuePacket_ n =
+    (C.pack SET_VALUE_HEADER <>) <$> word32ToByteString n

@@ -4,7 +4,7 @@
 module Render.Update where
 
 import NK
-import Runtime.Types
+import Runtime.AppState
 import SDL.Font
 import SDL.Render
 
@@ -15,17 +15,17 @@ import Effectful.State.Static.Local
 import Linear (V2 (..), V4 (..))
 
 renderUpdate ::
-    (NKE :> es, RenderE :> es, State Runtime :> es) => Eff es ()
+    (NKE :> es, RenderE :> es, State AppState :> es) => Eff es ()
 renderUpdate = do
-    rnd <- gets rtRenderer
-    ctx <- gets rtNkContext
+    rnd <- gets asRenderer
+    ctx <- gets asNkContext
     void $ setRenderDrawColour rnd (V4 63 63 63 255)
     void $ renderClear rnd
     nkForeach ctx
     void $ renderPresent rnd
-    k <- gets rtRenderUpdateCount
+    k <- gets asRenderUpdateCount
     -- liftIO $ putStrLn $ "renderUpdate " <> show k
-    modify $ \rt -> rt {rtRenderUpdateCount = k + 1}
+    modify $ \rt -> rt {asRenderUpdateCount = k + 1}
 
 nkRenderCB :: Renderer -> Font -> NkCommand -> IO ()
 nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do

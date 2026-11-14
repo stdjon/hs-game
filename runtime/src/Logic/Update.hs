@@ -4,7 +4,7 @@
 module Logic.Update where
 
 import NK
-import Runtime.Types
+import Runtime.AppState
 
 import Control.Monad (forM_)
 import Control.Monad.Extra (whenM)
@@ -19,13 +19,13 @@ data LogicCallbacks es = LogicCallbacks {
 }
 
 logicUpdate ::
-    (NKE :> es, State Runtime :> es) => LogicCallbacks es -> Eff es ()
+    (NKE :> es, State AppState :> es) => LogicCallbacks es -> Eff es ()
 logicUpdate cbs = do
-    ctx <- gets rtNkContext
+    ctx <- gets asNkContext
     updateNK ctx cbs
 
 updateNK ::
-    (NKE :> es, State Runtime :> es) => NkContext -> LogicCallbacks es -> Eff es ()
+    (NKE :> es, State AppState :> es) => NkContext -> LogicCallbacks es -> Eff es ()
 updateNK ctx cbs = do
     let texts = ["a", "b", "c", "d", "e"]
     let flags = NK_WINDOW_TITLE .|. NK_WINDOW_MOVABLE
@@ -36,14 +36,14 @@ updateNK ctx cbs = do
         nkLayoutRowPush ctx 0.1
         whenM (nkButtonText ctx "Test2") $ lcCallback2 cbs
         nkLayoutRowPush ctx 0.1
-        v <- gets rtLogicValue
+        v <- gets asLogicValue
         value <- nkPropertyI ctx "Int" 0 v 10 1 1
         nkLayoutRowPush ctx 0.6
         nkTextWrap ctx ""
         nkLayoutRowPush ctx 0.1
-        ruc <- gets rtRenderUpdateCount
+        ruc <- gets asRenderUpdateCount
         nkTextWrap ctx (show ruc)
-        modify $ \rt -> rt {rtLogicValue = value}
+        modify $ \rt -> rt {asLogicValue = value}
         nkLayoutRowEnd ctx
         forM_ texts $ \t -> do
             nkLayoutRowDynamic ctx 26 1

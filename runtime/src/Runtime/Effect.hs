@@ -10,10 +10,10 @@ module Runtime.Effect where
 import Logic.Update
 import NK
 import Render.Update
+import Runtime.AppState
 import Runtime.Configuration
 import Runtime.Events
 import Runtime.Options
-import Runtime.Types
 import SDL.Events
 import SDL.Font
 import SDL.Render
@@ -26,108 +26,108 @@ import Effectful.State.Static.Local
 
 --
 
-data CreateRuntimeE :: Effect where
-    CreateRuntime :: Options -> CreateRuntimeE m (Maybe Runtime)
+data CreateAppStateE :: Effect where
+    CreateAppState :: Options -> CreateAppStateE m (Maybe AppState)
 
-type instance DispatchOf CreateRuntimeE = Dynamic
+type instance DispatchOf CreateAppStateE = Dynamic
 
-createRuntime :: (CreateRuntimeE :> es) => Options -> Eff es (Maybe Runtime)
-createRuntime o = send $ CreateRuntime o
+createAppState :: (CreateAppStateE :> es) => Options -> Eff es (Maybe AppState)
+createAppState o = send $ CreateAppState o
 
-runCreateRuntimeE ::
+runCreateAppStateE ::
     (ConfigurationE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
-    Eff (CreateRuntimeE : es) a -> Eff es a
-runCreateRuntimeE = interpret $ \env -> \case
-    CreateRuntime o -> localSeqUnlift env $ const (createRuntime' o)
+    Eff (CreateAppStateE : es) a -> Eff es a
+runCreateAppStateE = interpret $ \env -> \case
+    CreateAppState o -> localSeqUnlift env $ const (createAppState' o)
 
 --
 
-data RuntimeE :: Effect where
-    DestroyRuntime :: RuntimeE m ()
-    UpdateRuntime :: RuntimeE m Bool
+data AppStateE :: Effect where
+    DestroyAppState :: AppStateE m ()
+    UpdateAppState :: AppStateE m Bool
 
-type instance DispatchOf RuntimeE = Dynamic
+type instance DispatchOf AppStateE = Dynamic
 
-destroyRuntime :: (RuntimeE :> es) => Eff es ()
-destroyRuntime = send DestroyRuntime
+destroyAppState :: (AppStateE :> es) => Eff es ()
+destroyAppState = send DestroyAppState
 
-updateRuntime :: (RuntimeE :> es) => Eff es Bool
-updateRuntime = send UpdateRuntime
+updateAppState :: (AppStateE :> es) => Eff es Bool
+updateAppState = send UpdateAppState
 
-runRuntimeE ::
+runAppStateE ::
     ( IOE :> es,
       EventsE :> es,
       FontE :> es,
       NKE :> es,
       RenderE :> es,
-      State Runtime :> es,
+      State AppState :> es,
       VideoE :> es
     ) =>
-    Eff (RuntimeE : es) a -> Eff es a
-runRuntimeE = interpret $ \env -> \case
-    DestroyRuntime -> localSeqUnlift env $ const destroyRuntime'
-    UpdateRuntime -> localSeqUnlift env $ const updateRuntime'
+    Eff (AppStateE : es) a -> Eff es a
+runAppStateE = interpret $ \env -> \case
+    DestroyAppState -> localSeqUnlift env $ const destroyAppState'
+    UpdateAppState -> localSeqUnlift env $ const updateAppState'
 
 --
 
-createRuntime' ::
+createAppState' ::
     (ConfigurationE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
-    Options -> Eff es (Maybe Runtime)
-createRuntime' opts = do
+    Options -> Eff es (Maybe AppState)
+createAppState' opts = do
     mConf <- readConfigFile (cfgpath opts)
     mWinRndDM <- createWindowRendererDisplayMode' "Game" opts mConf
     forM mWinRndDM $ \(win, rnd, dm, conf) -> do
         evt <- createEventHolder
         (f, uf, ctx) <- createNK rnd
         return $
-            Runtime {
-                rtConfiguration = conf,
-                rtWindow = win,
-                rtRenderer = rnd,
-                rtDisplayMode = dm,
-                rtEvents = evt,
-                rtNkFont = f,
-                rtNkUserFont = uf,
-                rtNkContext = ctx,
-                rtRenderUpdateCount = 0,
-                rtLogicValue = 5,
-                rtShouldQuit = False
+            AppState {
+                asConfiguration = conf,
+                asWindow = win,
+                asRenderer = rnd,
+                asDisplayMode = dm,
+                asEvents = evt,
+                asNkFont = f,
+                asNkUserFont = uf,
+                asNkContext = ctx,
+                asRenderUpdateCount = 0,
+                asLogicValue = 5,
+                asShouldQuit = False
             }
 
-destroyRuntime' ::
+destroyAppState' ::
     ( IOE :> es,
       EventsE :> es,
       FontE :> es,
       NKE :> es,
       RenderE :> es,
-      State Runtime :> es,
+      State AppState :> es,
       VideoE :> es
     ) =>
     Eff es ()
-destroyRuntime' = do
+destroyAppState' = do
     rt <- get
     liftIO $ putStrLn "destroying runtime…"
-    nkDestroyContext $ rtNkContext rt
-    nkDestroyUserFont $ rtNkUserFont rt
-    closeFont $ rtNkFont rt
-    destroyEventHolder $ rtEvents rt
-    destroyRenderer $ rtRenderer rt
-    destroyWindow $ rtWindow rt
+    nkDestroyContext $ asNkContext rt
+    nkDestroyUserFont $ asNkUserFont rt
+    closeFont $ asNkFont rt
+    destroyEventHolder $ asEvents rt
+    destroyRenderer $ asRenderer rt
+    destroyWindow $ asWindow rt
 
-updateRuntime' ::
+updateAppState' ::
     ( IOE :> es,
       EventsE :> es,
       NKE :> es,
       RenderE :> es,
-      State Runtime :> es,
+      State AppState :> es,
       VideoE :> es
     ) =>
     Eff es Bool
-updateRuntime' = do
+updateAppState' = do
     handleEvents
     logicUpdate logicCallbacks'
     renderUpdate
-    shouldQuit <- gets rtShouldQuit
+    shouldQuit <- gets asShouldQuit
     return $ not shouldQuit
 
 --

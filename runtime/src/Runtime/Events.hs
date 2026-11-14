@@ -5,7 +5,7 @@
 module Runtime.Events where
 
 import NK
-import Runtime.Types
+import Runtime.AppState
 import SDL.Events
 
 import Data.Word (Word8)
@@ -22,14 +22,14 @@ inputButton' ctx button clicks x y down = do
         (3, 1) -> nkInputButton ctx NK_BUTTON_RIGHT (floor x) (floor y) down
         _ -> return ()
 
-handleEvents :: (NKE :> es, EventsE :> es, State Runtime :> es) => Eff es ()
+handleEvents :: (NKE :> es, EventsE :> es, State AppState :> es) => Eff es ()
 handleEvents = do
     rt <- get
-    let ctx = rtNkContext rt
+    let ctx = asNkContext rt
     nkInputBegin ctx
-    pollEvents (rtEvents rt) $ \case
+    pollEvents (asEvents rt) $ \case
         KeyboardEvent _ SDL_SCANCODE_ESCAPE _ _ ->
-            put $ rt {rtShouldQuit = True}
+            put $ rt {asShouldQuit = True}
         MouseButtonEvent _ b MousePressed c x y ->
             inputButton' ctx b c x y True
         MouseButtonEvent _ b MouseReleased c x y ->

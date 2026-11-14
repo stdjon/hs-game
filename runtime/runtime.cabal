@@ -80,11 +80,11 @@ library
     other-modules:
         Logic.Update,
         Render.Update,
+        Runtime.AppState,
         Runtime.Configuration,
         Runtime.Effect,
         Runtime.Events,
         Runtime.Options,
-        Runtime.Types,
         TCP.Client,
 
     -- LANGUAGE extensions used by modules in this package.
