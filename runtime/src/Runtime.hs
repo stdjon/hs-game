@@ -34,6 +34,7 @@ import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 runInitialEffects ::
     Eff
         [ IOE,
+          Concurrent,
           ConfigurationE,
           ConnectTCPE,
           CreateAppStateE,
@@ -42,6 +43,7 @@ runInitialEffects ::
           GamepadE,
           InitE,
           NKE,
+          Prim,
           RenderE,
           VideoE
         ]
@@ -84,17 +86,16 @@ startRuntime' opts =
     runInitialEffects $ do
         let tcpClient = tcpclient opts
         (aliveRef, doneMVar, tcFrom, tcTo) <- connectTCP tcpClient
-        runConcurrent $ runPrim $ do
-            withSDL3_ $ withFont_ $ do
-                mAS <- createAppState opts
-                forM_ mAS $ \as -> do
-                    runState as $ runAppStateE $ do
-                        when tcpClient $ do
-                            runPacketClient aliveRef tcFrom tcTo
-                        update
-                        destroyAppState
-            writeIORef aliveRef False
-            liftIO $ takeMVar doneMVar
+        withSDL3_ $ withFont_ $ do
+            mAS <- createAppState opts
+            forM_ mAS $ \as -> do
+                runState as $ runAppStateE $ do
+                    when tcpClient $ do
+                        runPacketClient aliveRef tcFrom tcTo
+                    update
+                    destroyAppState
+        writeIORef aliveRef False
+        liftIO $ takeMVar doneMVar
   where
     update = whenM updateAppState update
 
