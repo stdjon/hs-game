@@ -21,10 +21,10 @@ import TCP.Packet
 import Control.Concurrent.MVar (takeMVar)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (whenM)
-import Data.IORef (IORef, readIORef, writeIORef)
 import Effectful
 import Effectful.Concurrent (Concurrent, forkIO, runConcurrent, threadDelay)
 import Effectful.Concurrent.STM (TChan, atomically, tryReadTChan, writeTChan)
+import Effectful.Prim.IORef (IORef, Prim, readIORef, runPrim, writeIORef)
 import Effectful.State.Static.Shared (State, modify, runState)
 import Options.Applicative
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
@@ -50,6 +50,7 @@ runInitialEffects ::
 runInitialEffects =
     runEff
         . runConcurrent
+        . runPrim
         . runInitE
         . runFontE
         . runNKE
@@ -83,27 +84,28 @@ startRuntime' opts =
     runInitialEffects $ do
         let tcpClient = tcpclient opts
         (aliveRef, doneMVar, tcFrom, tcTo) <- connectTCP tcpClient
-        withSDL3_ $ withFont_ $ do
-            mAS <- createAppState opts
-            forM_ mAS $ \as -> do
-                runState as $ runAppStateE $ do
-                    when tcpClient $ do
-                        runConcurrent $ runPacketClient aliveRef tcFrom tcTo
-                    update
-                    destroyAppState
-        liftIO $ writeIORef aliveRef False
-        liftIO $ takeMVar doneMVar
+        runConcurrent $ runPrim $ do
+            withSDL3_ $ withFont_ $ do
+                mAS <- createAppState opts
+                forM_ mAS $ \as -> do
+                    runState as $ runAppStateE $ do
+                        when tcpClient $ do
+                            runPacketClient aliveRef tcFrom tcTo
+                        update
+                        destroyAppState
+            writeIORef aliveRef False
+            liftIO $ takeMVar doneMVar
   where
     update = whenM updateAppState update
 
 runPacketClient ::
-    (IOE :> es, Concurrent :> es, State AppState :> es) =>
+    (IOE :> es, Concurrent :> es, Prim :> es, State AppState :> es) =>
     IORef Bool -> TChan Packet -> TChan Packet -> Eff es ()
 runPacketClient aliveRef tChanFromServer tChanToServer = do
     void $ forkIO loop
   where
     loop = do
-        alive <- liftIO $ readIORef aliveRef
+        alive <- readIORef aliveRef
         when alive $ do
             mPacketIn <- atomically $ tryReadTChan tChanFromServer
             case mPacketIn of

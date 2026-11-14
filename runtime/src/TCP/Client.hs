@@ -15,7 +15,6 @@ module TCP.Client (
 import TCP.Packet
 
 import Control.Monad (forM_, void)
-import Data.IORef
 import Effectful
 import Effectful.Concurrent (Concurrent, forkIO, threadDelay)
 import Effectful.Concurrent.MVar (MVar, newEmptyMVar, newMVar, putMVar)
@@ -27,6 +26,7 @@ import Effectful.Concurrent.STM (
     writeTChan,
  )
 import Effectful.Dispatch.Dynamic
+import Effectful.Prim.IORef (IORef, Prim, newIORef, readIORef)
 import Network.Simple.TCP (connect)
 import Network.Socket (SocketOption (..), setSocketOption)
 
@@ -44,17 +44,18 @@ connectTCP ::
 connectTCP b = send $ ConnectTCP b
 
 runConnectTCPE ::
-    (IOE :> es, Concurrent :> es) => Eff (ConnectTCPE : es) a -> Eff es a
+    (IOE :> es, Concurrent :> es, Prim :> es) =>
+    Eff (ConnectTCPE : es) a -> Eff es a
 runConnectTCPE = interpret $ \env -> \case
     ConnectTCP b -> localSeqUnlift env $ const (connectTCP' b)
 
 --
 
 connectTCP' ::
-    (IOE :> es, Concurrent :> es) =>
+    (IOE :> es, Concurrent :> es, Prim :> es) =>
     Bool -> Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
 connectTCP' doConnect = do
-    aliveRef <- liftIO $ newIORef True
+    aliveRef <- newIORef True
     tChanFromServer <- newTChanIO
     tChanToServer <- newTChanIO
     if doConnect
@@ -64,7 +65,7 @@ connectTCP' doConnect = do
             return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
 
 connectTCP_ ::
-    (IOE :> es, Concurrent :> es) =>
+    (IOE :> es, Concurrent :> es, Prim :> es) =>
     IORef Bool ->
     TChan Packet ->
     TChan Packet ->
@@ -80,7 +81,7 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
   where
     loop socket' doneMVar' = do
         -- TODO: version of this loop that doesn't need threadDelay
-        alive <- liftIO $ readIORef aliveRef
+        alive <- readIORef aliveRef
         if alive
             then do
                 threadDelay 500_000
