@@ -22,8 +22,8 @@ import Control.Concurrent.MVar (takeMVar)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (whenM)
 import Effectful
-import Effectful.Concurrent (Concurrent, forkIO, runConcurrent, threadDelay)
-import Effectful.Concurrent.STM (TChan, atomically, tryReadTChan, writeTChan)
+import Effectful.Concurrent (Concurrent, forkIO, runConcurrent)
+import Effectful.Concurrent.STM (TChan, atomically, readTChan, writeTChan)
 import Effectful.Prim.IORef (IORef, Prim, readIORef, runPrim, writeIORef)
 import Effectful.State.Static.Shared (State, modify, runState)
 import Options.Applicative
@@ -108,14 +108,13 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
     loop = do
         alive <- readIORef aliveRef
         when alive $ do
-            mPacketIn <- atomically $ tryReadTChan tChanFromServer
-            case mPacketIn of
-                Just packet@(PingPacket n) -> do
+            packetIn <- atomically $ readTChan tChanFromServer
+            case packetIn of
+                packet@(PingPacket n) -> do
                     liftIO $ putStrLn $ "Client got " <> show packet
                     atomically $ writeTChan tChanToServer $ PongPacket (n + 1)
-                Just packet@(SetValuePacket n) -> do
+                packet@(SetValuePacket n) -> do
                     liftIO $ putStrLn $ "Client got " <> show packet
                     modify $ \as -> as {asLogicValue = fromIntegral n}
                 _ -> return ()
-            threadDelay 250000
             loop

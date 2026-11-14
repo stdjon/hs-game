@@ -46,8 +46,8 @@ import SDL (
     windowResizable,
  )
 
-import Control.Concurrent (forkIO, threadDelay)
-import Control.Concurrent.STM (atomically, tryReadTChan, writeTChan)
+import Control.Concurrent (forkIO)
+import Control.Concurrent.STM (atomically, readTChan, writeTChan)
 import Control.Exception (bracket, bracket_)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (ifM, unlessM, whenM)
@@ -86,13 +86,12 @@ runPacketServer appState = do
     void $ forkIO $ loop fromClient toClient
   where
     loop fromClient' toClient' = do
-        mPacketIn <- atomically $ tryReadTChan fromClient'
-        case mPacketIn of
-            Just packet@(PongPacket n) -> do
+        packetIn <- atomically $ readTChan fromClient'
+        case packetIn of
+            packet@(PongPacket n) -> do
                 putStrLn $ "Server got " <> show packet
                 atomically $ writeTChan toClient' $ PingPacket n
             _ -> return ()
-        threadDelay 250000
         loop fromClient' toClient'
 
 loadFont :: String -> IO Font
