@@ -118,4 +118,3 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
                 _ -> return ()
             threadDelay 250000
             loop
-
