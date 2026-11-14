@@ -106,7 +106,7 @@ destroyRuntime' ::
     Eff es ()
 destroyRuntime' = do
     rt <- get
-    liftIO $ putStrLn $ "destroying runtime…"
+    liftIO $ putStrLn "destroying runtime…"
     nkDestroyContext $ rtNkContext rt
     nkDestroyUserFont $ rtNkUserFont rt
     closeFont $ rtNkFont rt
