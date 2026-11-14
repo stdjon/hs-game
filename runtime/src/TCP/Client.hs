@@ -14,18 +14,18 @@ module TCP.Client (
 
 import TCP.Packet
 
-import Control.Concurrent (forkIO, threadDelay)
-import Control.Concurrent.MVar (MVar, newEmptyMVar, newMVar, putMVar)
-import Control.Concurrent.STM (
+import Control.Monad (forM_, void)
+import Data.IORef
+import Effectful
+import Effectful.Concurrent (Concurrent, forkIO, threadDelay)
+import Effectful.Concurrent.MVar (MVar, newEmptyMVar, newMVar, putMVar)
+import Effectful.Concurrent.STM (
     TChan,
     atomically,
     newTChanIO,
     tryReadTChan,
     writeTChan,
  )
-import Control.Monad (forM_, void)
-import Data.IORef
-import Effectful
 import Effectful.Dispatch.Dynamic
 import Network.Simple.TCP (connect)
 import Network.Socket (SocketOption (..), setSocketOption)
@@ -44,54 +44,56 @@ connectTCP ::
 connectTCP b = send $ ConnectTCP b
 
 runConnectTCPE ::
-    (IOE :> es) => Eff (ConnectTCPE : es) a -> Eff es a
+    (IOE :> es, Concurrent :> es) => Eff (ConnectTCPE : es) a -> Eff es a
 runConnectTCPE = interpret $ \env -> \case
     ConnectTCP b -> localSeqUnlift env $ const (connectTCP' b)
 
 --
 
 connectTCP' ::
-    (IOE :> es) => Bool -> Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
+    (IOE :> es, Concurrent :> es) =>
+    Bool -> Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
 connectTCP' doConnect = do
     aliveRef <- liftIO $ newIORef True
-    tChanFromServer <- liftIO newTChanIO
-    tChanToServer <- liftIO newTChanIO
+    tChanFromServer <- newTChanIO
+    tChanToServer <- newTChanIO
     if doConnect
         then connectTCP_ aliveRef tChanFromServer tChanToServer
         else do
-            doneMVar <- liftIO $ newMVar ()
+            doneMVar <- newMVar ()
             return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
 
 connectTCP_ ::
-    (IOE :> es) =>
+    (IOE :> es, Concurrent :> es) =>
     IORef Bool ->
     TChan Packet ->
     TChan Packet ->
     Eff es (IORef Bool, MVar (), TChan Packet, TChan Packet)
 connectTCP_ aliveRef tChanFromServer tChanToServer = do
-    doneMVar <- liftIO newEmptyMVar
-    void $ liftIO $ forkIO $ connect "localhost" "4202" $ \(socket, remoteAddr) -> do
-        putStrLn $ "TCP connection to " <> show remoteAddr <> " " <> show socket
-        setSocketOption socket RecvTimeOut 500_000
+    doneMVar <- newEmptyMVar
+    void $ forkIO $ connect "localhost" "4202" $ \(socket, remoteAddr) -> do
+        liftIO $ do
+            putStrLn $ "TCP connection to " <> show remoteAddr <> " " <> show socket
+            setSocketOption socket RecvTimeOut 500_000
         loop socket doneMVar
     return (aliveRef, doneMVar, tChanFromServer, tChanToServer)
   where
     loop socket' doneMVar' = do
         -- TODO: version of this loop that doesn't need threadDelay
-        alive <- readIORef aliveRef
+        alive <- liftIO $ readIORef aliveRef
         if alive
             then do
                 threadDelay 500_000
                 sendPackets socket'
-                mPacketIn <- recvPacket socket'
+                mPacketIn <- liftIO $ recvPacket socket'
                 case mPacketIn of
                     Just packet -> do
                         atomically $ writeTChan tChanFromServer packet
                     _ -> return ()
                 loop socket' doneMVar'
             else do
-                putStrLn "Sending ByePacket…"
-                sendPacket socket' ByePacket
+                liftIO $ putStrLn "Sending ByePacket…"
+                liftIO $ sendPacket socket' ByePacket
                 putMVar doneMVar' ()
     sendPackets socket' = do
         mPacketOut <- atomically $ tryReadTChan tChanToServer

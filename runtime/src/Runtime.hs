@@ -18,14 +18,13 @@ import SDL.Video
 import TCP.Client
 import TCP.Packet
 
-import Control.Concurrent (threadDelay)
 import Control.Concurrent.MVar (takeMVar)
-import Control.Concurrent.STM (TChan, atomically, tryReadTChan, writeTChan)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (whenM)
 import Data.IORef (IORef, readIORef, writeIORef)
 import Effectful
-import Effectful.Concurrent (Concurrent, forkIO, runConcurrent)
+import Effectful.Concurrent (Concurrent, forkIO, runConcurrent, threadDelay)
+import Effectful.Concurrent.STM (TChan, atomically, tryReadTChan, writeTChan)
 import Effectful.State.Static.Shared (State, modify, runState)
 import Options.Applicative
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
@@ -50,6 +49,7 @@ runInitialEffects ::
     IO a
 runInitialEffects =
     runEff
+        . runConcurrent
         . runInitE
         . runFontE
         . runNKE
@@ -105,14 +105,14 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
     loop = do
         alive <- liftIO $ readIORef aliveRef
         when alive $ do
-            mPacketIn <- liftIO $ atomically $ tryReadTChan tChanFromServer
+            mPacketIn <- atomically $ tryReadTChan tChanFromServer
             case mPacketIn of
                 Just packet@(PingPacket n) -> do
                     liftIO $ putStrLn $ "Client got " <> show packet
-                    liftIO $ atomically $ writeTChan tChanToServer $ PongPacket (n + 1)
+                    atomically $ writeTChan tChanToServer $ PongPacket (n + 1)
                 Just packet@(SetValuePacket n) -> do
                     liftIO $ putStrLn $ "Client got " <> show packet
                     modify $ \as -> as {asLogicValue = fromIntegral n}
                 _ -> return ()
-            liftIO $ threadDelay 250000
+            threadDelay 250000
             loop
