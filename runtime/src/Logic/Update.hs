@@ -10,7 +10,7 @@ import Control.Monad (forM_, when)
 import Control.Monad.Extra (whenM)
 import Data.Bits ((.|.))
 import Effectful
-import Effectful.State.Static.Shared
+import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V4 (..))
 
 data LogicCallbacks es = LogicCallbacks {

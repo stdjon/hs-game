@@ -11,7 +11,7 @@ import SDL.Render
 import Control.Monad (void)
 import Data.Bits ((.&.), (.>>.))
 import Effectful
-import Effectful.State.Static.Shared
+import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V2 (..), V4 (..))
 
 renderUpdate ::
