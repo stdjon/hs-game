@@ -39,8 +39,11 @@ updateNK ctx cbs = do
         v <- gets asLogicValue
         value <- nkPropertyI ctx "Int " 0 v 100 1 1
         when (value /= v) $ modify $ \as -> as {asLogicValue = value}
-        nkLayoutRowPush ctx 0.5
+        nkLayoutRowPush ctx 0.4
         nkTextWrap ctx ""
+        nkLayoutRowPush ctx 0.1
+        pc <- gets asPacketCount
+        nkTextWrap ctx (show pc)
         nkLayoutRowPush ctx 0.1
         ruc <- gets asRenderUpdateCount
         nkTextWrap ctx (show ruc)

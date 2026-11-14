@@ -90,6 +90,7 @@ createAppState' opts = do
                 asNkUserFont = uf,
                 asNkContext = ctx,
                 asRenderUpdateCount = 0,
+                asPacketCount = 0,
                 asLogicValue = 5,
                 asShouldQuit = False
             }

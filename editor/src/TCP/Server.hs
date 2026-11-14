@@ -20,7 +20,7 @@ serveTCP tChanFromClient tChanToClient = liftIO $ do
   where
     loop socket' = do
         -- TODO: version of this loop that doesn't need threadDelay
-        threadDelay 500_000
+        threadDelay 125_000
         sendPackets socket'
         mPacketIn <- recvPacket socket'
         case mPacketIn of

@@ -55,6 +55,7 @@ import Control.Monad.Managed
 import Control.Monad.Trans.State.Lazy (evalStateT, get, gets)
 import Data.IORef (readIORef, writeIORef)
 import qualified Data.Sequence as S
+import qualified Data.Text as T
 import Foreign.C.String (withCString)
 import Foreign.Ptr (nullPtr)
 import Options.Applicative
@@ -88,8 +89,9 @@ runPacketServer appState = do
     loop fromClient' toClient' = do
         packetIn <- atomically $ readTChan fromClient'
         case packetIn of
-            packet@(PongPacket n) -> do
-                putStrLn $ "Server got " <> show packet
+            PongPacket n -> do
+                -- putStrLn $ "Server got " <> show packet
+                writeIORef (packetCount appState) n
                 atomically $ writeTChan toClient' $ PingPacket n
             _ -> return ()
         loop fromClient' toClient'
@@ -152,6 +154,7 @@ runEditor' opts = do
 mainMenu :: Window -> AppState'
 mainMenu window = do
     maximize <- gets maximized
+    pc <- gets packetCount >>= liftIO . readIORef
     appState <- get
     liftIO $ do
         withMainMenuBarOpen $ do
@@ -169,6 +172,8 @@ mainMenu window = do
                 menuItem "Copy      ^C" >>= \m ->
                     when m $ copyLogStrings appState
             -- separator
+            text "    "
+            text $ T.pack $ show pc
             text "    "
             -- separator
             checkbox "Maximized" maximize >>= \change -> do

@@ -14,6 +14,7 @@ import Data.IORef (IORef, newIORef)
 import Data.Int (Int32)
 import Data.Sequence (Seq)
 import qualified Data.Sequence as S
+import Data.Word (Word32)
 import Database.Persist.Sql (runMigration)
 
 data AppState = AppState {
@@ -23,6 +24,7 @@ data AppState = AppState {
     executing :: IORef Bool,
     shouldQuit :: IORef Bool,
     gameValue :: IORef Int32,
+    packetCount :: IORef Word32,
     logs :: IORef (Seq String),
     database :: DB,
     logFn :: String -> AppState',
@@ -42,6 +44,7 @@ createAppState opts guiLog = do
         executing' <- newIORef False
         shouldQuit' <- newIORef False
         gv <- newIORef 5
+        pc <- newIORef 0
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
@@ -55,6 +58,7 @@ createAppState opts guiLog = do
                 executing = executing',
                 shouldQuit = shouldQuit',
                 gameValue = gv,
+                packetCount = pc,
                 logs = logs',
                 database = db',
                 logFn = guiLog,

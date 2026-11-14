@@ -84,7 +84,7 @@ connectTCP_ aliveRef tChanFromServer tChanToServer = do
         alive <- readIORef aliveRef
         if alive
             then do
-                threadDelay 500_000
+                threadDelay 125_000
                 sendPackets socket'
                 mPacketIn <- liftIO $ recvPacket socket'
                 case mPacketIn of

@@ -110,8 +110,9 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
         when alive $ do
             packetIn <- atomically $ readTChan tChanFromServer
             case packetIn of
-                packet@(PingPacket n) -> do
-                    liftIO $ putStrLn $ "Client got " <> show packet
+                PingPacket n -> do
+                    -- liftIO $ putStrLn $ "Client got " <> show packet
+                    modify $ \as -> as {asPacketCount = fromIntegral n}
                     atomically $ writeTChan tChanToServer $ PongPacket (n + 1)
                 packet@(SetValuePacket n) -> do
                     liftIO $ putStrLn $ "Client got " <> show packet
