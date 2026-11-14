@@ -93,6 +93,7 @@ library
         Editor.Windows.ControlWindow,
         Editor.Windows.DBWindow,
         Editor.Windows.LogWindow,
+        Editor.Windows.ValueWindow,
         TCP.Server,
 
     -- LANGUAGE extensions used by modules in this package.

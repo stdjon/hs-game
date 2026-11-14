@@ -6,7 +6,7 @@ module Logic.Update where
 import NK
 import Runtime.AppState
 
-import Control.Monad (forM_)
+import Control.Monad (forM_, when)
 import Control.Monad.Extra (whenM)
 import Data.Bits ((.|.))
 import Effectful
@@ -35,15 +35,16 @@ updateNK ctx cbs = do
         whenM (nkButtonText ctx "Test1") $ lcCallback1 cbs
         nkLayoutRowPush ctx 0.1
         whenM (nkButtonText ctx "Test2") $ lcCallback2 cbs
-        nkLayoutRowPush ctx 0.1
+        nkLayoutRowPush ctx 0.2
         v <- gets asLogicValue
-        value <- nkPropertyI ctx "Int" 0 v 10 1 1
-        nkLayoutRowPush ctx 0.6
+        value <- nkPropertyI ctx "Int " 0 v 100 1 1
+        when (value /= v) $
+            modify $ \rt -> rt {asLogicValue = value}
+        nkLayoutRowPush ctx 0.5
         nkTextWrap ctx ""
         nkLayoutRowPush ctx 0.1
         ruc <- gets asRenderUpdateCount
         nkTextWrap ctx (show ruc)
-        modify $ \rt -> rt {asLogicValue = value}
         nkLayoutRowEnd ctx
         forM_ texts $ \t -> do
             nkLayoutRowDynamic ctx 26 1

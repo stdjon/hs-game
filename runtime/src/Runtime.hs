@@ -87,7 +87,8 @@ startRuntime' opts =
             mAS <- createAppState opts
             forM_ mAS $ \as -> do
                 runState as $ runAppStateE $ do
-                    when tcpClient $ runConcurrent $ runPacketClient aliveRef tcFrom tcTo
+                    when tcpClient $ do
+                        runConcurrent $ runPacketClient aliveRef tcFrom tcTo
                     update
                     destroyAppState
         liftIO $ writeIORef aliveRef False

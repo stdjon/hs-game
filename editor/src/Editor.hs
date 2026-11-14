@@ -9,6 +9,7 @@ import Editor.Options
 import Editor.Windows.ControlWindow
 import Editor.Windows.DBWindow
 import Editor.Windows.LogWindow
+import Editor.Windows.ValueWindow
 import TCP.Packet
 import TCP.Server
 
@@ -198,6 +199,7 @@ mainLoop window font = unlessM gotQuitEvent $ do
     logWindow
     dbWindow
     controlWindow
+    valueWindow
     finishFrame
   where
     startFrame = do

@@ -11,6 +11,7 @@ import Control.Monad (forM)
 import Control.Monad.Logger (runNoLoggingT)
 import Control.Monad.Trans.State.Lazy (StateT)
 import Data.IORef (IORef, newIORef)
+import Data.Int (Int32)
 import Data.Sequence (Seq)
 import qualified Data.Sequence as S
 import Database.Persist.Sql (runMigration)
@@ -21,6 +22,7 @@ data AppState = AppState {
     maximized :: IORef Bool,
     executing :: IORef Bool,
     shouldQuit :: IORef Bool,
+    gameValue :: IORef Int32,
     logs :: IORef (Seq String),
     database :: DB,
     logFn :: String -> AppState',
@@ -39,6 +41,7 @@ createAppState opts guiLog = do
         maximized' <- newIORef (not $ windowed opts)
         executing' <- newIORef False
         shouldQuit' <- newIORef False
+        gv <- newIORef 5
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
@@ -51,6 +54,7 @@ createAppState opts guiLog = do
                 maximized = maximized',
                 executing = executing',
                 shouldQuit = shouldQuit',
+                gameValue = gv,
                 logs = logs',
                 database = db',
                 logFn = guiLog,
