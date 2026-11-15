@@ -1,3 +1,5 @@
+{-# LANGUAGE OverloadedStrings #-}
+
 module Editor.AppState where
 
 import DB.Database
@@ -14,6 +16,7 @@ import Data.IORef (IORef, newIORef)
 import Data.Int (Int32)
 import Data.Sequence (Seq)
 import qualified Data.Sequence as S
+import Data.Text (Text)
 import Data.Word (Word32)
 import Database.Persist.Sql (runMigration)
 
@@ -25,6 +28,7 @@ data AppState = AppState {
     shouldQuit :: IORef Bool,
     gameValue :: IORef Int32,
     packetCount :: IORef Word32,
+    userField :: IORef Text,
     logs :: IORef (Seq String),
     database :: DB,
     logFn :: String -> AppState',
@@ -45,6 +49,7 @@ createAppState opts guiLog = do
         shouldQuit' <- newIORef False
         gv <- newIORef 5
         pc <- newIORef 0
+        uf <- newIORef ""
         logs' <- newIORef S.empty
         db' <- runNoLoggingT $ createDB (cfgDatabasePath config)
         runDB' db' $ runMigration migrateAll
@@ -59,6 +64,7 @@ createAppState opts guiLog = do
                 shouldQuit = shouldQuit',
                 gameValue = gv,
                 packetCount = pc,
+                userField = uf,
                 logs = logs',
                 database = db',
                 logFn = guiLog,
