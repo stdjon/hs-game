@@ -95,7 +95,7 @@ startRuntime' opts =
                         ( do
                             when tcpClient $ do
                                 runPacketClient aliveRef tcFrom tcTo
-                                update
+                            update
                         )
                         destroyAppState
         writeIORef aliveRef False
