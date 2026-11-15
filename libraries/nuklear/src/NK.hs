@@ -28,6 +28,7 @@ module NK (
     nkEnd,
     nkGroupBegin,
     nkGroupEnd,
+    nkText,
     nkTextWrap,
     nkButtonText,
     nkPropertyI,
@@ -73,6 +74,7 @@ data NKE :: Effect where
     NkEnd :: NkContext -> NKE m ()
     NkGroupBegin :: NkContext -> String -> NkPanelFlags -> NKE m Bool
     NkGroupEnd :: NkContext -> NKE m ()
+    NkText :: NkContext -> String -> NkTextAlign -> NKE m ()
     NkTextWrap :: NkContext -> String -> NKE m ()
     NkButtonText :: NkContext -> String -> NKE m Bool
     NkPropertyI ::
@@ -115,6 +117,7 @@ runNKE = interpret $ \env -> \case
     NkEnd c -> localSeqUnlift env $ const (nkEnd' c)
     NkGroupBegin c t f -> localSeqUnlift env $ const (nkGroupBegin' c t f)
     NkGroupEnd c -> localSeqUnlift env $ const (nkGroupEnd' c)
+    NkText c t a -> localSeqUnlift env $ const (nkText' c t a)
     NkTextWrap c t -> localSeqUnlift env $ const (nkTextWrap' c t)
     NkButtonText c t -> localSeqUnlift env $ const (nkButtonText' c t)
     NkPropertyI c n m v x s i -> localSeqUnlift env $ const (nkPropertyI' c n m v x s i)

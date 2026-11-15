@@ -61,6 +61,9 @@ foreign import capi "nuklear.h nk_group_begin"
 foreign import capi "nuklear.h nk_group_end"
     nkGroupEnd :: Ptr NkContext -> IO ()
 
+foreign import capi "nuklear.h nk_text"
+    nkText :: Ptr NkContext -> CString -> CInt -> CInt -> IO ()
+
 foreign import capi "nuklear.h nk_text_wrap"
     nkTextWrap :: Ptr NkContext -> CString -> CInt -> IO ()
 

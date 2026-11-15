@@ -28,6 +28,28 @@ pattern NK_DYNAMIC = NkLayoutFormat 1
 newtype NkPanelFlags = NkPanelFlags Int
     deriving (Bits, Eq)
 
+pattern NK_TEXT_ALIGN_LEFT :: NkTextAlign
+pattern NK_TEXT_ALIGN_LEFT = NkTextAlign 0x01
+pattern NK_TEXT_ALIGN_CENTERED :: NkTextAlign
+pattern NK_TEXT_ALIGN_CENTERED = NkTextAlign 0x02
+pattern NK_TEXT_ALIGN_RIGHT :: NkTextAlign
+pattern NK_TEXT_ALIGN_RIGHT = NkTextAlign 0x04
+pattern NK_TEXT_ALIGN_TOP :: NkTextAlign
+pattern NK_TEXT_ALIGN_TOP = NkTextAlign 0x08
+pattern NK_TEXT_ALIGN_MIDDLE :: NkTextAlign
+pattern NK_TEXT_ALIGN_MIDDLE = NkTextAlign 0x10
+pattern NK_TEXT_ALIGN_BOTTOM :: NkTextAlign
+pattern NK_TEXT_ALIGN_BOTTOM = NkTextAlign 0x20
+pattern NK_TEXT_LEFT :: NkTextAlign
+pattern NK_TEXT_LEFT = NkTextAlign 0x11 -- NK_TEXT_ALIGN_MIDDLE|NK_TEXT_ALIGN_LEFT,
+pattern NK_TEXT_CENTERED :: NkTextAlign
+pattern NK_TEXT_CENTERED = NkTextAlign 0x12 -- NK_TEXT_ALIGN_MIDDLE|NK_TEXT_ALIGN_CENTERED,
+pattern NK_TEXT_RIGHT :: NkTextAlign
+pattern NK_TEXT_RIGHT = NkTextAlign 0x14 -- NK_TEXT_ALIGN_MIDDLE|NK_TEXT_ALIGN_RIGHT
+
+newtype NkTextAlign = NkTextAlign Int
+    deriving (Bits, Eq)
+
 pattern NK_WINDOW_BORDER :: NkPanelFlags
 pattern NK_WINDOW_BORDER = NkPanelFlags 1
 pattern NK_WINDOW_MOVABLE :: NkPanelFlags
@@ -71,6 +93,11 @@ nkGroupBegin' (NkContext ptr _) title (NkPanelFlags flags) =
 
 nkGroupEnd' :: (IOE :> es) => NkContext -> Eff es ()
 nkGroupEnd' (NkContext ptr _) = liftIO $ Raw.nkGroupEnd ptr
+
+nkText' :: (IOE :> es) => NkContext -> String -> NkTextAlign -> Eff es ()
+nkText' (NkContext ptr _) str (NkTextAlign align) =
+    liftIO $ withCStringLen str $ \(cstr, len) ->
+        Raw.nkText ptr cstr (fromIntegral len) (fromIntegral align)
 
 nkTextWrap' :: (IOE :> es) => NkContext -> String -> Eff es ()
 nkTextWrap' (NkContext ptr _) str =

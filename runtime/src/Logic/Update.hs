@@ -21,14 +21,13 @@ data LogicCallbacks es = LogicCallbacks {
 logicUpdate ::
     (NKE :> es, State AppState :> es) => LogicCallbacks es -> Eff es ()
 logicUpdate cbs = do
-    ctx <- gets asNkContext
-    updateNK ctx cbs
+    gets asNkContext >>= (`updateNK` cbs)
 
 updateNK ::
     (NKE :> es, State AppState :> es) => NkContext -> LogicCallbacks es -> Eff es ()
 updateNK ctx cbs = do
     let texts = ["a", "b", "c", "d", "e"]
-    let flags = NK_WINDOW_TITLE .|. NK_WINDOW_MOVABLE
+    let flags = NK_WINDOW_TITLE .|. NK_WINDOW_MOVABLE .|. NK_WINDOW_MINIMIZABLE
     whenM (nkBegin ctx "Debug Console" (V4 50 50 1200 400) flags) $ do
         nkLayoutRowBegin ctx NK_STATIC 0 5
         nkLayoutRowPush ctx 0.1
@@ -39,16 +38,16 @@ updateNK ctx cbs = do
         v <- gets asLogicValue
         value <- nkPropertyI ctx "Int " 0 v 100 1 1
         when (value /= v) $ modify $ \as -> as {asLogicValue = value}
-        nkLayoutRowPush ctx 0.4
+        nkLayoutRowPush ctx 0.397
         nkTextWrap ctx ""
         nkLayoutRowPush ctx 0.1
-        pc <- gets asPacketCount
-        nkTextWrap ctx (show pc)
+        gets asPacketCount >>= textShow
         nkLayoutRowPush ctx 0.1
-        ruc <- gets asRenderUpdateCount
-        nkTextWrap ctx (show ruc)
+        gets asRenderUpdateCount >>= textShow
         nkLayoutRowEnd ctx
         forM_ texts $ \t -> do
             nkLayoutRowDynamic ctx 26 1
             nkTextWrap ctx t
     nkEnd ctx
+  where
+    textShow value = nkText ctx (show value) NK_TEXT_CENTERED
