@@ -4,7 +4,9 @@ module Editor.Windows.ControlWindow where
 
 import Editor.AppState
 import Editor.Process
+import TCP.Packet
 
+import Control.Concurrent.STM (atomically, writeTChan)
 import Control.Monad (when)
 import Control.Monad.Extra (unlessM)
 import Control.Monad.IO.Class (liftIO)
@@ -28,6 +30,7 @@ launchGame :: AppState -> IO ()
 launchGame appState = do
     unlessM (readIORef $ executing appState) $ do
         writeIORef (executing appState) True
+        atomically $ writeTChan (tcToClient appState) $ PingPacket 0
         createNewProcess
             (proc "cabal" ["exec", "runtime", "--", "--tcpclient"])
             "Launching game!"
