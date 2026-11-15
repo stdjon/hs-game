@@ -24,6 +24,7 @@ import Control.Monad.Extra (whenM)
 import Effectful
 import Effectful.Concurrent (Concurrent, forkIO, runConcurrent)
 import Effectful.Concurrent.STM (TChan, atomically, readTChan, writeTChan)
+import Effectful.Exception (finally)
 import Effectful.Prim.IORef (IORef, Prim, readIORef, runPrim, writeIORef)
 import Effectful.State.Static.Shared (State, modify, runState)
 import Options.Applicative
@@ -90,10 +91,13 @@ startRuntime' opts =
             mAS <- createAppState opts
             forM_ mAS $ \as -> do
                 runState as $ runAppStateE $ do
-                    when tcpClient $ do
-                        runPacketClient aliveRef tcFrom tcTo
-                    update
-                    destroyAppState
+                    finally
+                        ( do
+                            when tcpClient $ do
+                                runPacketClient aliveRef tcFrom tcTo
+                                update
+                        )
+                        destroyAppState
         writeIORef aliveRef False
         liftIO $ takeMVar doneMVar
   where

@@ -48,7 +48,7 @@ import SDL (
 
 import Control.Concurrent (forkIO)
 import Control.Concurrent.STM (atomically, readTChan, writeTChan)
-import Control.Exception (bracket, bracket_)
+import Control.Exception (bracket, bracket_, finally)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (ifM, unlessM, whenM)
 import Control.Monad.Managed
@@ -118,15 +118,18 @@ runEditor' opts = do
     initializeAll
     mAppState <- createAppState opts guiLog
     forM_ mAppState $ \appState ->
-        runManaged $ do
-            window <- createWindow' (windowed opts)
-            glContext <- createContexts window
-            initBackends window glContext
-            liftIO $ do
-                runPacketServer appState
-                font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
-                flip evalStateT appState $ mainLoop window font
-                destroyAppState appState
+        finally
+            ( do
+                runManaged $ do
+                    window <- createWindow' (windowed opts)
+                    glContext <- createContexts window
+                    initBackends window glContext
+                    liftIO $ do
+                        runPacketServer appState
+                        font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
+                        flip evalStateT appState $ mainLoop window font
+            )
+            (destroyAppState appState)
   where
     createWindow' windowed' = do
         window <- do
