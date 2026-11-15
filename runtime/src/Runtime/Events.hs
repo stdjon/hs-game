@@ -36,5 +36,6 @@ handleEvents = do
             inputButton' ctx b c x y False
         MouseMotionEvent _ _ x y ->
             nkInputMotion ctx (floor x) (floor y)
+        QuitEvent -> put $ as {asShouldQuit = True}
         _ -> return ()
     nkInputEnd ctx
