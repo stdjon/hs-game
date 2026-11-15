@@ -7,24 +7,41 @@ import NK
 import Runtime.AppState
 import SDL.Font
 import SDL.Render
+import SDL.Video
 
 import Control.Monad (void)
 import Data.Bits ((.&.), (.>>.))
 import Effectful
-import Effectful.State.Static.Shared (State, gets, modify)
+import Effectful.State.Static.Shared (State, get, gets, modify)
 import Linear (V2 (..), V4 (..))
 
+windowWH :: (State AppState :> es, VideoE :> es) => Eff es (Float, Float)
+windowWH = do
+    appState <- get
+    mWH <- getWindowSizeInPixels $ asWindow appState
+    case mWH of
+        Just (w, h) -> return (fromIntegral w, fromIntegral h)
+        Nothing -> do
+            let dm = asDisplayMode appState
+            return (fromIntegral $ dmWidth dm, fromIntegral $ dmHeight dm)
+
 renderUpdate ::
-    (NKE :> es, RenderE :> es, State AppState :> es) => Eff es ()
+    (NKE :> es, RenderE :> es, State AppState :> es, VideoE :> es) => Eff es ()
 renderUpdate = do
     rnd <- gets asRenderer
     ctx <- gets asNkContext
-    void $ setRenderDrawColour rnd (V4 63 63 63 255)
+    void $ setRenderDrawColour rnd (V4 63 95 127 255)
     void $ renderClear rnd
+    void $ setRenderDrawColour rnd (V4 63 127 63 255)
+    (w', h') <- windowWH
+    let x = 0
+        y = h' / 2
+        w = w'
+        h = h' - y
+    void $ renderFillRect rnd (V4 x y w h)
     nkForeach ctx
     void $ renderPresent rnd
     k <- gets asRenderUpdateCount
-    -- liftIO $ putStrLn $ "renderUpdate " <> show k
     modify $ \as -> as {asRenderUpdateCount = k + 1}
 
 nkRenderCB :: Renderer -> Font -> NkCommand -> IO ()
