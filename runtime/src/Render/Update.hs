@@ -12,17 +12,17 @@ import SDL.Video
 import Control.Monad (void)
 import Data.Bits ((.&.), (.>>.))
 import Effectful
-import Effectful.State.Static.Shared (State, get, gets, modify)
+import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V2 (..), V4 (..))
 
 windowWH :: (State AppState :> es, VideoE :> es) => Eff es (Float, Float)
 windowWH = do
-    appState <- get
-    mWH <- getWindowSizeInPixels $ asWindow appState
+    wnd <- gets asWindow
+    mWH <- getWindowSizeInPixels wnd
     case mWH of
         Just (w, h) -> return (fromIntegral w, fromIntegral h)
         Nothing -> do
-            let dm = asDisplayMode appState
+            dm <- gets asDisplayMode
             return (fromIntegral $ dmWidth dm, fromIntegral $ dmHeight dm)
 
 renderUpdate ::
