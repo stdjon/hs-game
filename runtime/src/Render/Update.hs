@@ -1,3 +1,4 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -44,8 +45,11 @@ renderUpdate = do
     k <- gets asRenderUpdateCount
     modify $ \as -> as {asRenderUpdateCount = k + 1}
 
+runRenderCBEffects :: Eff [RenderE, NKE, FontE, IOE] a -> IO a
+runRenderCBEffects = runEff . runFontE . runNKE . runRenderE
+
 nkRenderCB :: Renderer -> Font -> NkCommand -> IO ()
-nkRenderCB rnd font cmd = runEff $ runFontE $ runNKE $ runRenderE $ do
+nkRenderCB rnd font cmd = runRenderCBEffects $ do
     let toColour c =
             V4
                 (fromIntegral $ c .&. 255)

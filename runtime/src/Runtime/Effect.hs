@@ -157,12 +157,14 @@ createNK rnd = do
     font <- openFont "assets/fonts/Roboto-Regular.ttf" 24
     userFont <-
         nkCreateUserFont 0 24 $ \_ _ cstr len -> do
-            mSize <- runEff $ runFontE $ getCStringSize font cstr len
+            mSize <- runFontEffect $ getCStringSize font cstr len
             return $ case mSize of
                 Just (w, _) -> fromIntegral w
                 _ -> 1000
     ctx <- nkCreateContextDefault (Just userFont) (nkRenderCB rnd font)
     return (font, userFont, ctx)
+  where
+    runFontEffect = runEff . runFontE
 
 logicCallbacks' :: (IOE :> es) => LogicCallbacks es
 logicCallbacks' =

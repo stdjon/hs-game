@@ -34,19 +34,19 @@ import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 
 runInitialEffects ::
     Eff
-        [ IOE,
-          Concurrent,
+        [ CreateAppStateE,
           ConfigurationE,
           ConnectTCPE,
-          CreateAppStateE,
-          EventsE,
-          FontE,
-          GamepadE,
-          InitE,
-          NKE,
-          Prim,
+          VideoE,
           RenderE,
-          VideoE
+          EventsE,
+          GamepadE,
+          NKE,
+          FontE,
+          InitE,
+          Prim,
+          Concurrent,
+          IOE
         ]
         a ->
     IO a
@@ -64,7 +64,6 @@ runInitialEffects =
         . runConnectTCPE
         . runConfigurationE
         . runCreateAppStateE
-        . inject
 
 --
 
