@@ -42,8 +42,8 @@ renderUpdate = do
     void $ renderFillRect rnd (V4 x y w h)
     nkForeach ctx
     void $ renderPresent rnd
-    k <- gets asRenderUpdateCount
-    modify $ \as -> as {asRenderUpdateCount = k + 1}
+    k <- gets asFrameCount
+    modify $ \as -> as {asFrameCount = k + 1}
 
 runRenderCBEffects :: Eff [RenderE, NKE, FontE, IOE] a -> IO a
 runRenderCBEffects = runEff . runFontE . runNKE . runRenderE

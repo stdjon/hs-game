@@ -16,7 +16,7 @@ data AppState = AppState {
     asNkFont :: Font,
     asNkUserFont :: NkUserFont,
     asNkContext :: NkContext,
-    asRenderUpdateCount :: Int,
+    asFrameCount :: Int,
     asPacketCount :: Word,
     asLogicValue :: Int,
     asShouldQuit :: Bool

@@ -43,7 +43,7 @@ updateNK ctx cbs = do
         nkLayoutRowPush ctx 0.1
         gets asPacketCount >>= textShow
         nkLayoutRowPush ctx 0.1
-        gets asRenderUpdateCount >>= textShow
+        gets asFrameCount >>= textShow
         nkLayoutRowEnd ctx
         forM_ texts $ \t -> do
             nkLayoutRowDynamic ctx 26 1
