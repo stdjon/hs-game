@@ -48,7 +48,7 @@ share:
 endif
 
 clean:
-	cabal v2-clean all
+	cabal v2-clean
 
 edit: editor
 	cabal v2-run editor -- $_
