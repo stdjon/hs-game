@@ -84,6 +84,7 @@ library
         Logic.Update,
         Physics.Body,
         Physics.Effect,
+        Physics.Shape,
         Physics.World,
         Render.Update,
         Runtime.AppState,
