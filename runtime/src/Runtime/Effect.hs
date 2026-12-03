@@ -2,6 +2,7 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE OverloadedLabels #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -20,10 +21,12 @@ import SDL.Font
 import SDL.Render
 import SDL.Video
 
+import B2.MathTypes as B2
 import Control.Monad.Extra
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.State.Static.Shared (State, get, gets)
+import Optics.Core ((.~), (<&>))
 
 --
 
@@ -93,7 +96,8 @@ createAppState' opts = do
     forM mWinRndDM $ \(win, rnd, dm, conf) -> do
         evt <- createEventHolder
         (f, uf, ctx) <- createNK rnd
-        w <- createWorld
+        worldDef <- defaultWorldDef <&> #gravity .~ B2.Vec2 0 (-10)
+        w <- createWorld worldDef
         return $
             AppState {
                 asConfiguration = conf,

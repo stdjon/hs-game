@@ -19,7 +19,8 @@ import Effectful.Dispatch.Dynamic
 --
 
 data PhysicsE :: Effect where
-    CreateWorld :: PhysicsE m World
+    DefaultWorldDef :: PhysicsE m WorldDef
+    CreateWorld :: WorldDef -> PhysicsE m World
     DestroyWorld :: World -> PhysicsE m ()
     StepWorld :: World -> Float -> Int -> PhysicsE m ()
     CreateBody :: World -> BodyDef -> PhysicsE m Body
@@ -29,8 +30,11 @@ data PhysicsE :: Effect where
 
 type instance DispatchOf PhysicsE = Dynamic
 
-createWorld :: (PhysicsE :> es) => Eff es World
-createWorld = send CreateWorld
+defaultWorldDef :: (PhysicsE :> es) => Eff es WorldDef
+defaultWorldDef = send DefaultWorldDef
+
+createWorld :: (PhysicsE :> es) => WorldDef -> Eff es World
+createWorld d = send $ CreateWorld d
 
 destroyWorld :: (PhysicsE :> es) => World -> Eff es ()
 destroyWorld id' = send $ DestroyWorld id'
@@ -53,7 +57,8 @@ destroyShape id' b = send $ DestroyShape id' b
 
 runPhysicsE :: (IOE :> es) => Eff (PhysicsE : es) a -> Eff es a
 runPhysicsE = interpret $ \env -> \case
-    CreateWorld -> localSeqUnlift env $ const createWorld'
+    DefaultWorldDef -> localSeqUnlift env $ const defaultWorldDef'
+    CreateWorld d -> localSeqUnlift env $ const (createWorld' d)
     DestroyWorld i -> localSeqUnlift env $ const (destroyWorld' i)
     StepWorld i t c -> localSeqUnlift env $ const (stepWorld' i t c)
     CreateBody w d -> localSeqUnlift env $ const (createBody' w d)
