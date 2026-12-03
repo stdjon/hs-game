@@ -12,6 +12,7 @@ import Data.Bits ((.|.))
 import Effectful
 import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V4 (..))
+import Physics.World
 
 data LogicCallbacks es = LogicCallbacks {
     lcCallback1 :: Eff es (),
@@ -19,8 +20,14 @@ data LogicCallbacks es = LogicCallbacks {
 }
 
 logicUpdate ::
-    (NKE :> es, State AppState :> es) => LogicCallbacks es -> Eff es ()
-logicUpdate cbs = do
+    (NKE :> es, PhysicsE :> es, State AppState :> es) =>
+    LogicCallbacks es ->
+    Float ->
+    Int ->
+    Eff es ()
+logicUpdate cbs timeStep subStepCount = do
+    world <- gets asWorld
+    stepWorld world timeStep subStepCount
     gets asNkContext >>= (`updateNK` cbs)
 
 updateNK ::

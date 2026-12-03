@@ -9,6 +9,7 @@ module Runtime.Effect where
 
 import Logic.Update
 import NK
+import Physics.World
 import Render.Update
 import Runtime.AppState
 import Runtime.Configuration
@@ -35,7 +36,13 @@ createAppState :: (CreateAppStateE :> es) => Options -> Eff es (Maybe AppState)
 createAppState o = send $ CreateAppState o
 
 runCreateAppStateE ::
-    (ConfigurationE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
+    ( ConfigurationE :> es,
+      EventsE :> es,
+      FontE :> es,
+      NKE :> es,
+      PhysicsE :> es,
+      VideoE :> es
+    ) =>
     Eff (CreateAppStateE : es) a -> Eff es a
 runCreateAppStateE = interpret $ \env -> \case
     CreateAppState o -> localSeqUnlift env $ const (createAppState' o)
@@ -59,6 +66,7 @@ runAppStateE ::
       EventsE :> es,
       FontE :> es,
       NKE :> es,
+      PhysicsE :> es,
       RenderE :> es,
       State AppState :> es,
       VideoE :> es
@@ -71,7 +79,13 @@ runAppStateE = interpret $ \env -> \case
 --
 
 createAppState' ::
-    (ConfigurationE :> es, EventsE :> es, FontE :> es, NKE :> es, VideoE :> es) =>
+    ( ConfigurationE :> es,
+      EventsE :> es,
+      FontE :> es,
+      NKE :> es,
+      PhysicsE :> es,
+      VideoE :> es
+    ) =>
     Options -> Eff es (Maybe AppState)
 createAppState' opts = do
     mConf <- readConfigFile (cfgpath opts)
@@ -79,6 +93,7 @@ createAppState' opts = do
     forM mWinRndDM $ \(win, rnd, dm, conf) -> do
         evt <- createEventHolder
         (f, uf, ctx) <- createNK rnd
+        w <- createWorld
         return $
             AppState {
                 asConfiguration = conf,
@@ -89,6 +104,7 @@ createAppState' opts = do
                 asNkFont = f,
                 asNkUserFont = uf,
                 asNkContext = ctx,
+                asWorld = w,
                 asFrameCount = 0,
                 asPacketCount = 0,
                 asLogicValue = 5,
@@ -100,6 +116,7 @@ destroyAppState' ::
       EventsE :> es,
       FontE :> es,
       NKE :> es,
+      PhysicsE :> es,
       RenderE :> es,
       State AppState :> es,
       VideoE :> es
@@ -108,6 +125,7 @@ destroyAppState' ::
 destroyAppState' = do
     as <- get
     liftIO $ putStrLn "destroying runtime…"
+    destroyWorld $ asWorld as
     nkDestroyContext $ asNkContext as
     nkDestroyUserFont $ asNkUserFont as
     closeFont $ asNkFont as
@@ -119,6 +137,7 @@ updateAppState' ::
     ( IOE :> es,
       EventsE :> es,
       NKE :> es,
+      PhysicsE :> es,
       RenderE :> es,
       State AppState :> es,
       VideoE :> es
@@ -126,7 +145,7 @@ updateAppState' ::
     Eff es Bool
 updateAppState' = do
     handleEvents
-    logicUpdate logicCallbacks'
+    logicUpdate logicCallbacks' (1 / 60) 4
     renderUpdate
     shouldQuit <- gets asShouldQuit
     return $ not shouldQuit

@@ -5,6 +5,7 @@
 module Runtime (startRuntime) where
 
 import NK
+import Physics.World
 import Runtime.AppState
 import Runtime.Configuration
 import Runtime.Effect
@@ -37,6 +38,7 @@ runInitialEffects ::
         [ CreateAppStateE,
           ConfigurationE,
           ConnectTCPE,
+          PhysicsE,
           VideoE,
           RenderE,
           EventsE,
@@ -61,6 +63,7 @@ runInitialEffects =
         . runEventsE
         . runRenderE
         . runVideoE
+        . runPhysicsE
         . runConnectTCPE
         . runConfigurationE
         . runCreateAppStateE

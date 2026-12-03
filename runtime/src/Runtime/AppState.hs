@@ -1,6 +1,7 @@
 module Runtime.AppState where
 
 import NK
+import Physics.World
 import Runtime.Configuration
 import SDL.Events
 import SDL.Font
@@ -16,6 +17,7 @@ data AppState = AppState {
     asNkFont :: Font,
     asNkUserFont :: NkUserFont,
     asNkContext :: NkContext,
+    asWorld :: World,
     asFrameCount :: Int,
     asPacketCount :: Word,
     asLogicValue :: Int,
