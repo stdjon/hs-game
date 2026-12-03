@@ -15,6 +15,9 @@ newtype Shape = Shape {
     _shapeId :: ShapeId
 }
 
+defaultShapeDef' :: (IOE :> es) => Eff es ShapeDef
+defaultShapeDef' = liftIO B2.defaultShapeDef
+
 createPolygonShape' ::
     (IOE :> es) => Body -> ShapeDef -> Polygon -> Eff es Shape
 createPolygonShape' (Body bodyId) def poly =

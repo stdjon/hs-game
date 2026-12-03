@@ -14,6 +14,9 @@ newtype Body = Body {
     _bodyId :: BodyId
 }
 
+defaultBodyDef' :: (IOE :> es) => Eff es BodyDef
+defaultBodyDef' = liftIO B2.defaultBodyDef
+
 createBody' :: (IOE :> es) => World -> BodyDef -> Eff es Body
 createBody' (World worldId) def = liftIO $ Body <$> B2.createBody worldId def
 
