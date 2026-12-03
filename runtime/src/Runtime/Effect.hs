@@ -195,3 +195,4 @@ logicCallbacks' =
         lcCallback1 = liftIO $ putStrLn "Click1!",
         lcCallback2 = liftIO $ putStrLn "Click2!"
     }
+
