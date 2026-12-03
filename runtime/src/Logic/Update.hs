@@ -4,6 +4,7 @@
 module Logic.Update where
 
 import NK
+import Physics.Effect
 import Runtime.AppState
 
 import Control.Monad (forM_, when)
@@ -12,7 +13,6 @@ import Data.Bits ((.|.))
 import Effectful
 import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V4 (..))
-import Physics.World
 
 data LogicCallbacks es = LogicCallbacks {
     lcCallback1 :: Eff es (),

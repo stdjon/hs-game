@@ -9,7 +9,7 @@ module Runtime.Effect where
 
 import Logic.Update
 import NK
-import Physics.World
+import Physics.Effect
 import Render.Update
 import Runtime.AppState
 import Runtime.Configuration

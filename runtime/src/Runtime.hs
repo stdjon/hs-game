@@ -5,7 +5,7 @@
 module Runtime (startRuntime) where
 
 import NK
-import Physics.World
+import Physics.Effect
 import Runtime.AppState
 import Runtime.Configuration
 import Runtime.Effect
