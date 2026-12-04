@@ -1,7 +1,7 @@
 module Runtime.AppState where
 
 import NK
-import Physics.World
+import Physics.Types
 import Runtime.Configuration
 import SDL.Events
 import SDL.Font

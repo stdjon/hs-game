@@ -3,24 +3,30 @@
 
 module Physics.World where
 
-import B2.Box2D as B2
-import B2.Id as B2
-import B2.Types as B2
-import Effectful
+import Physics.Types
 
-newtype World = World {
-    _worldId :: WorldId
-}
+import B2.Box2D as B2
+import B2.Types as B2
+import qualified Data.Map as M
+import Effectful
+import Effectful.Prim.IORef (Prim, newIORef)
 
 defaultWorldDef' :: (IOE :> es) => Eff es WorldDef
 defaultWorldDef' = liftIO B2.defaultWorldDef
 
-createWorld' :: (IOE :> es) => WorldDef -> Eff es World
-createWorld' def = liftIO $ World <$> B2.createWorld def
+createWorld' :: (IOE :> es, Prim :> es) => WorldDef -> Eff es World
+createWorld' def = do
+    worldId <- liftIO $ B2.createWorld def
+    bodies <- newIORef M.empty
+    return
+        World {
+            wWorldId = worldId,
+            wBodies = bodies
+        }
 
 destroyWorld' :: (IOE :> es) => World -> Eff es ()
-destroyWorld' (World id') = liftIO $ B2.destroyWorld id'
+destroyWorld' world = liftIO $ B2.destroyWorld $ wWorldId world
 
 stepWorld' :: (IOE :> es) => World -> Float -> Int -> Eff es ()
-stepWorld' (World id') timeStep subStepCount =
-    liftIO $ world_Step id' timeStep subStepCount
+stepWorld' world timeStep subStepCount =
+    liftIO $ world_Step (wWorldId world) timeStep subStepCount

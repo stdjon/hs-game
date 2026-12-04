@@ -9,12 +9,14 @@ module Physics.Effect where
 
 import Physics.Body
 import Physics.Shape
+import Physics.Types
 import Physics.World
 
 import B2.Collision
 import B2.Types
 import Effectful
 import Effectful.Dispatch.Dynamic
+import Effectful.Prim.IORef (Prim)
 
 --
 
@@ -72,7 +74,7 @@ createPolygonShape b d p = send $ CreatePolygonShape b d p
 destroyShape :: (PhysicsE :> es) => Shape -> Bool -> Eff es ()
 destroyShape id' b = send $ DestroyShape id' b
 
-runPhysicsE :: (IOE :> es) => Eff (PhysicsE : es) a -> Eff es a
+runPhysicsE :: (IOE :> es, Prim :> es) => Eff (PhysicsE : es) a -> Eff es a
 runPhysicsE = interpret $ \env -> \case
     DefaultWorldDef -> localSeqUnlift env $ const defaultWorldDef'
     CreateWorld d -> localSeqUnlift env $ const (createWorld' d)
