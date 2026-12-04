@@ -89,7 +89,6 @@ runPacketServer appState = do
         packetIn <- atomically $ readTChan fromClient'
         case packetIn of
             PongPacket n -> do
-                -- putStrLn $ "Server got " <> show packet
                 writeIORef (packetCount appState) n
                 atomically $ writeTChan toClient' $ PingPacket n
             _ -> return ()

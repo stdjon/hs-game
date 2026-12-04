@@ -106,7 +106,7 @@ startRuntime' opts =
     update = whenM updateAppState update
 
 runPacketClient ::
-    (IOE :> es, Concurrent :> es, Prim :> es, State AppState :> es) =>
+    (Concurrent :> es, Prim :> es, State AppState :> es) =>
     IORef Bool -> TChan Packet -> TChan Packet -> Eff es ()
 runPacketClient aliveRef tChanFromServer tChanToServer = do
     void $ forkIO loop
@@ -117,11 +117,9 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
             packetIn <- atomically $ readTChan tChanFromServer
             case packetIn of
                 PingPacket n -> do
-                    -- liftIO $ putStrLn $ "Client got " <> show packet
                     modify $ \as -> as {asPacketCount = fromIntegral n}
                     atomically $ writeTChan tChanToServer $ PongPacket (n + 1)
-                packet@(SetValuePacket n) -> do
-                    liftIO $ putStrLn $ "Client got " <> show packet
+                SetValuePacket n -> do
                     modify $ \as -> as {asLogicValue = fromIntegral n}
                 _ -> return ()
             loop
