@@ -10,10 +10,12 @@ data World = World {
 }
 
 data Body = Body {
+    bWorld :: World,
     bBodyId :: BodyId,
     bShapes :: IORef (M.Map ShapeId Shape)
 }
 
-newtype Shape = Shape {
+data Shape = Shape {
+    sBody :: Body,
     sShapeId :: ShapeId
 }
