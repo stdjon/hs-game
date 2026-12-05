@@ -6,7 +6,8 @@ import Effectful.Prim.IORef (IORef)
 
 data World = World {
     wWorldId :: WorldId,
-    wBodies :: IORef (M.Map BodyId Body)
+    wBodies :: IORef (M.Map BodyId Body),
+    wJoints :: IORef (M.Map JointId Joint)
 }
 
 data Body = Body {
@@ -18,4 +19,9 @@ data Body = Body {
 data Shape = Shape {
     sBody :: Body,
     sShapeId :: ShapeId
+}
+
+data Joint = Joint {
+    jWorld :: World,
+    jJointId :: JointId
 }

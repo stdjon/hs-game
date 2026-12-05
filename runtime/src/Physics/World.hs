@@ -18,10 +18,12 @@ createWorld' :: (IOE :> es, Prim :> es) => WorldDef -> Eff es World
 createWorld' def = do
     worldId <- liftIO $ B2.createWorld def
     bodies <- newIORef M.empty
+    joints <- newIORef M.empty
     return
         World {
             wWorldId = worldId,
-            wBodies = bodies
+            wBodies = bodies,
+            wJoints = joints
         }
 
 destroyWorld' :: (IOE :> es) => World -> Eff es ()
@@ -30,3 +32,6 @@ destroyWorld' world = liftIO $ B2.destroyWorld $ wWorldId world
 stepWorld' :: (IOE :> es) => World -> Float -> Int -> Eff es ()
 stepWorld' world timeStep subStepCount =
     liftIO $ world_Step (wWorldId world) timeStep subStepCount
+
+isValidWorld' :: (IOE :> es) => World -> Eff es Bool
+isValidWorld' world = liftIO $ world_IsValid $ wWorldId world

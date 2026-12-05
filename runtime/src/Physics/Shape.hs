@@ -23,10 +23,11 @@ createCircleShape' ::
 createCircleShape' body def circle = do
     let mapRef = bShapes body
     shapeId <- liftIO $ B2.createCircleShape (bBodyId body) def circle
-    let shape = Shape {
-        sBody = body,
-        sShapeId = shapeId
-    }
+    let shape =
+            Shape {
+                sBody = body,
+                sShapeId = shapeId
+            }
     map' <- readIORef mapRef
     writeIORef mapRef $ M.insert shapeId shape map'
     return shape
@@ -36,10 +37,11 @@ createPolygonShape' ::
 createPolygonShape' body def poly = do
     let mapRef = bShapes body
     shapeId <- liftIO $ B2.createPolygonShape (bBodyId body) def poly
-    let shape = Shape {
-        sBody = body,
-        sShapeId = shapeId
-    }
+    let shape =
+            Shape {
+                sBody = body,
+                sShapeId = shapeId
+            }
     map' <- readIORef mapRef
     writeIORef mapRef $ M.insert shapeId shape map'
     return shape
@@ -51,3 +53,6 @@ destroyShape' shape updateBodyMass = do
     map' <- readIORef mapRef
     writeIORef mapRef $ M.delete shapeId map'
     liftIO $ B2.destroyShape (sShapeId shape) updateBodyMass
+
+isValidShape' :: (IOE :> es) => Shape -> Eff es Bool
+isValidShape' shape = liftIO $ shape_IsValid $ sShapeId shape

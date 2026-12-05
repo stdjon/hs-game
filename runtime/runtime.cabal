@@ -85,6 +85,7 @@ library
         Logic.Update,
         Physics.Body,
         Physics.Effect,
+        Physics.Joint,
         Physics.Shape,
         Physics.Types,
         Physics.World,

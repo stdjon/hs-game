@@ -19,11 +19,12 @@ createBody' world def = do
     let mapRef = wBodies world
     bodyId <- liftIO $ B2.createBody (wWorldId world) def
     shapes <- newIORef M.empty
-    let body = Body {
-        bWorld = world,
-        bBodyId = bodyId,
-        bShapes = shapes
-    }
+    let body =
+            Body {
+                bWorld = world,
+                bBodyId = bodyId,
+                bShapes = shapes
+            }
     map' <- readIORef mapRef
     writeIORef mapRef $ M.insert bodyId body map'
     return body
@@ -35,3 +36,6 @@ destroyBody' body = do
     map' <- readIORef mapRef
     writeIORef mapRef $ M.delete bodyId map'
     liftIO $ B2.destroyBody bodyId
+
+isValidBody' :: (IOE :> es) => Body -> Eff es Bool
+isValidBody' body = liftIO $ body_IsValid $ bBodyId body
