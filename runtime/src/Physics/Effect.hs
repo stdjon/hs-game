@@ -2,6 +2,9 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 
@@ -13,96 +16,37 @@ import Physics.Shape
 import Physics.Types
 import Physics.World
 
-import B2.Collision
-import B2.Types
+import qualified B2.Collision as B2
+import qualified B2.Types as B2
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.Prim.IORef (Prim)
+import Effectful.TH
 
 --
 
 data PhysicsE :: Effect where
-    DefaultWorldDef :: PhysicsE m WorldDef
-    CreateWorld :: WorldDef -> PhysicsE m World
+    DefaultWorldDef :: PhysicsE m B2.WorldDef
+    CreateWorld :: B2.WorldDef -> PhysicsE m World
     DestroyWorld :: World -> PhysicsE m ()
     StepWorld :: World -> Float -> Int -> PhysicsE m ()
     IsValidWorld :: World -> PhysicsE m Bool
-    DefaultBodyDef :: PhysicsE m BodyDef
-    CreateBody :: World -> BodyDef -> PhysicsE m Body
+    DefaultBodyDef :: PhysicsE m B2.BodyDef
+    CreateBody :: World -> B2.BodyDef -> PhysicsE m Body
     DestroyBody :: Body -> PhysicsE m ()
     IsValidBody :: Body -> PhysicsE m Bool
-    MakeBox :: Float -> Float -> PhysicsE m Polygon
-    DefaultShapeDef :: PhysicsE m ShapeDef
-    CreateCircleShape :: Body -> ShapeDef -> Circle -> PhysicsE m Shape
-    CreatePolygonShape :: Body -> ShapeDef -> Polygon -> PhysicsE m Shape
+    MakeBox :: Float -> Float -> PhysicsE m B2.Polygon
+    DefaultShapeDef :: PhysicsE m B2.ShapeDef
+    CreateCircleShape :: Body -> B2.ShapeDef -> B2.Circle -> PhysicsE m Shape
+    CreatePolygonShape :: Body -> B2.ShapeDef -> B2.Polygon -> PhysicsE m Shape
     DestroyShape :: Shape -> Bool -> PhysicsE m ()
     IsValidShape :: Shape -> PhysicsE m Bool
-    DefaultDistanceJointDef :: PhysicsE m DistanceJointDef
-    CreateDistanceJoint :: World -> DistanceJointDef -> PhysicsE m Joint
+    DefaultDistanceJointDef :: PhysicsE m B2.DistanceJointDef
+    CreateDistanceJoint :: World -> B2.DistanceJointDef -> PhysicsE m Joint
     DestroyJoint :: Joint -> PhysicsE m ()
     IsValidJoint :: Joint -> PhysicsE m Bool
 
-type instance DispatchOf PhysicsE = Dynamic
-
-defaultWorldDef :: (PhysicsE :> es) => Eff es WorldDef
-defaultWorldDef = send DefaultWorldDef
-
-createWorld :: (PhysicsE :> es) => WorldDef -> Eff es World
-createWorld d = send $ CreateWorld d
-
-destroyWorld :: (PhysicsE :> es) => World -> Eff es ()
-destroyWorld id' = send $ DestroyWorld id'
-
-stepWorld :: (PhysicsE :> es) => World -> Float -> Int -> Eff es ()
-stepWorld id' ts sc = send $ StepWorld id' ts sc
-
-isValidWorld :: (PhysicsE :> es) => World -> Eff es Bool
-isValidWorld id' = send $ IsValidWorld id'
-
-defaultBodyDef :: (PhysicsE :> es) => Eff es BodyDef
-defaultBodyDef = send DefaultBodyDef
-
-createBody :: (PhysicsE :> es) => World -> BodyDef -> Eff es Body
-createBody w d = send $ CreateBody w d
-
-destroyBody :: (PhysicsE :> es) => Body -> Eff es ()
-destroyBody id' = send $ DestroyBody id'
-
-isValidBody :: (PhysicsE :> es) => Body -> Eff es Bool
-isValidBody id' = send $ IsValidBody id'
-
-makeBox :: (PhysicsE :> es) => Float -> Float -> Eff es Polygon
-makeBox hw hh = send $ MakeBox hw hh
-
-defaultShapeDef :: (PhysicsE :> es) => Eff es ShapeDef
-defaultShapeDef = send DefaultShapeDef
-
-createCircleShape ::
-    (PhysicsE :> es) => Body -> ShapeDef -> Circle -> Eff es Shape
-createCircleShape b d c = send $ CreateCircleShape b d c
-
-createPolygonShape ::
-    (PhysicsE :> es) => Body -> ShapeDef -> Polygon -> Eff es Shape
-createPolygonShape b d p = send $ CreatePolygonShape b d p
-
-destroyShape :: (PhysicsE :> es) => Shape -> Bool -> Eff es ()
-destroyShape id' b = send $ DestroyShape id' b
-
-isValidShape :: (PhysicsE :> es) => Shape -> Eff es Bool
-isValidShape id' = send $ IsValidShape id'
-
-defaultDistanceJointDef :: (PhysicsE :> es) => Eff es DistanceJointDef
-defaultDistanceJointDef = send DefaultDistanceJointDef
-
-createDistanceJoint ::
-    (PhysicsE :> es) => World -> DistanceJointDef -> Eff es Joint
-createDistanceJoint w d = send $ CreateDistanceJoint w d
-
-destroyJoint :: (PhysicsE :> es) => Joint -> Eff es ()
-destroyJoint id' = send $ DestroyJoint id'
-
-isValidJoint :: (PhysicsE :> es) => Joint -> Eff es Bool
-isValidJoint id' = send $ IsValidJoint id'
+makeEffect ''PhysicsE
 
 runPhysicsE :: (IOE :> es, Prim :> es) => Eff (PhysicsE : es) a -> Eff es a
 runPhysicsE = interpret $ \env -> \case
