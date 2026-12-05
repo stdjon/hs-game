@@ -1,5 +1,6 @@
 module Runtime.AppState where
 
+import DB.Database
 import NK
 import Physics.Types
 import Runtime.Configuration
@@ -17,6 +18,7 @@ data AppState = AppState {
     asNkFont :: Font,
     asNkUserFont :: NkUserFont,
     asNkContext :: NkContext,
+    asDB :: DB,
     asWorld :: World,
     asFrameCount :: Int,
     asPacketCount :: Word,

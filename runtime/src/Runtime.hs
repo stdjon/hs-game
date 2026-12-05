@@ -4,6 +4,7 @@
 
 module Runtime (startRuntime) where
 
+import DB.Effect
 import NK
 import Physics.Effect
 import Runtime.AppState
@@ -44,6 +45,7 @@ runInitialEffects ::
           EventsE,
           GamepadE,
           NKE,
+          DBE,
           FontE,
           InitE,
           Prim,
@@ -58,6 +60,7 @@ runInitialEffects =
         . runPrim
         . runInitE
         . runFontE
+        . runDBE
         . runNKE
         . runGamepadE
         . runEventsE

@@ -8,6 +8,7 @@
 
 module Runtime.Effect where
 
+import DB.Effect
 import Logic.Update
 import NK
 import Physics.Effect
@@ -39,7 +40,9 @@ createAppState :: (CreateAppStateE :> es) => Options -> Eff es (Maybe AppState)
 createAppState o = send $ CreateAppState o
 
 runCreateAppStateE ::
-    ( ConfigurationE :> es,
+    ( IOE :> es,
+      ConfigurationE :> es,
+      DBE :> es,
       EventsE :> es,
       FontE :> es,
       NKE :> es,
@@ -66,6 +69,7 @@ updateAppState = send UpdateAppState
 
 runAppStateE ::
     ( IOE :> es,
+      DBE :> es,
       EventsE :> es,
       FontE :> es,
       NKE :> es,
@@ -83,6 +87,7 @@ runAppStateE = interpret $ \env -> \case
 
 createAppState' ::
     ( ConfigurationE :> es,
+      DBE :> es,
       EventsE :> es,
       FontE :> es,
       NKE :> es,
@@ -98,6 +103,7 @@ createAppState' opts = do
         (f, uf, ctx) <- createNK rnd
         worldDef <- defaultWorldDef <&> #gravity .~ B2.Vec2 0 (-10)
         w <- createWorld worldDef
+        db <- createDB_ $ cfgDatabasePath conf
         return $
             AppState {
                 asConfiguration = conf,
@@ -109,6 +115,7 @@ createAppState' opts = do
                 asNkUserFont = uf,
                 asNkContext = ctx,
                 asWorld = w,
+                asDB = db,
                 asFrameCount = 0,
                 asPacketCount = 0,
                 asLogicValue = 5,
@@ -117,6 +124,7 @@ createAppState' opts = do
 
 destroyAppState' ::
     ( IOE :> es,
+      DBE :> es,
       EventsE :> es,
       FontE :> es,
       NKE :> es,
@@ -129,6 +137,7 @@ destroyAppState' ::
 destroyAppState' = do
     as <- get
     liftIO $ putStrLn "destroying runtime…"
+    destroyDB_ $ asDB as
     destroyWorld $ asWorld as
     nkDestroyContext $ asNkContext as
     nkDestroyUserFont $ asNkUserFont as
