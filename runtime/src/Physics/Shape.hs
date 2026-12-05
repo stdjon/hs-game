@@ -18,6 +18,20 @@ makeBox' hw hh = liftIO $ B2.makeBox hw hh
 defaultShapeDef' :: (IOE :> es) => Eff es ShapeDef
 defaultShapeDef' = liftIO B2.defaultShapeDef
 
+createCapsuleShape' ::
+    (IOE :> es, Prim :> es) => Body -> ShapeDef -> Capsule -> Eff es Shape
+createCapsuleShape' body def capsule = do
+    let mapRef = bShapes body
+    shapeId <- liftIO $ B2.createCapsuleShape (bBodyId body) def capsule
+    let shape =
+            Shape {
+                sBody = body,
+                sShapeId = shapeId
+            }
+    map' <- readIORef mapRef
+    writeIORef mapRef $ M.insert shapeId shape map'
+    return shape
+
 createCircleShape' ::
     (IOE :> es, Prim :> es) => Body -> ShapeDef -> Circle -> Eff es Shape
 createCircleShape' body def circle = do

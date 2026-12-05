@@ -37,12 +37,17 @@ data PhysicsE :: Effect where
     IsValidBody :: Body -> PhysicsE m Bool
     MakeBox :: Float -> Float -> PhysicsE m B2.Polygon
     DefaultShapeDef :: PhysicsE m B2.ShapeDef
+    CreateCapsuleShape :: Body -> B2.ShapeDef -> B2.Capsule -> PhysicsE m Shape
     CreateCircleShape :: Body -> B2.ShapeDef -> B2.Circle -> PhysicsE m Shape
     CreatePolygonShape :: Body -> B2.ShapeDef -> B2.Polygon -> PhysicsE m Shape
     DestroyShape :: Shape -> Bool -> PhysicsE m ()
     IsValidShape :: Shape -> PhysicsE m Bool
     DefaultDistanceJointDef :: PhysicsE m B2.DistanceJointDef
     CreateDistanceJoint :: World -> B2.DistanceJointDef -> PhysicsE m Joint
+    DefaultMoverJointDef :: PhysicsE m B2.MoverJointDef
+    CreateMoverJoint :: World -> B2.MoverJointDef -> PhysicsE m Joint
+    DefaultPogoJointDef :: PhysicsE m B2.PogoJointDef
+    CreatePogoJoint :: World -> B2.PogoJointDef -> PhysicsE m Joint
     DestroyJoint :: Joint -> PhysicsE m ()
     IsValidJoint :: Joint -> PhysicsE m Bool
 
@@ -61,12 +66,17 @@ runPhysicsE = interpret $ \env -> \case
     IsValidBody i -> localSeqUnlift env $ const (isValidBody' i)
     MakeBox hw hh -> localSeqUnlift env $ const (makeBox' hw hh)
     DefaultShapeDef -> localSeqUnlift env $ const defaultShapeDef'
+    CreateCapsuleShape b d c -> localSeqUnlift env $ const (createCapsuleShape' b d c)
     CreateCircleShape b d c -> localSeqUnlift env $ const (createCircleShape' b d c)
     CreatePolygonShape b d p -> localSeqUnlift env $ const (createPolygonShape' b d p)
     DestroyShape i b -> localSeqUnlift env $ const (destroyShape' i b)
     IsValidShape i -> localSeqUnlift env $ const (isValidShape' i)
     DefaultDistanceJointDef -> localSeqUnlift env $ const defaultDistanceJointDef'
     CreateDistanceJoint w d -> localSeqUnlift env $ const (createDistanceJoint' w d)
+    DefaultMoverJointDef -> localSeqUnlift env $ const defaultMoverJointDef'
+    CreateMoverJoint w d -> localSeqUnlift env $ const (createMoverJoint' w d)
+    DefaultPogoJointDef -> localSeqUnlift env $ const defaultPogoJointDef'
+    CreatePogoJoint w d -> localSeqUnlift env $ const (createPogoJoint' w d)
     DestroyJoint i -> localSeqUnlift env $ const (destroyJoint' i)
     IsValidJoint i -> localSeqUnlift env $ const (isValidJoint' i)
 
