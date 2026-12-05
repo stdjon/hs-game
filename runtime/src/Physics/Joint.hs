@@ -6,10 +6,23 @@ module Physics.Joint where
 import Physics.Types
 
 import B2.Box2D as B2
+import B2.Id as B2
 import B2.Types as B2
 import qualified Data.Map as M
 import Effectful
 import Effectful.Prim.IORef (Prim, readIORef, writeIORef)
+
+createJoint_ :: (IOE :> es, Prim :> es) => World -> JointId -> Eff es Joint
+createJoint_ world jointId = do
+    let mapRef = wJoints world
+    let joint =
+            Joint {
+                jWorld = world,
+                jJointId = jointId
+            }
+    map' <- readIORef mapRef
+    writeIORef mapRef $ M.insert jointId joint map'
+    return joint
 
 defaultDistanceJointDef' :: (IOE :> es) => Eff es DistanceJointDef
 defaultDistanceJointDef' = liftIO B2.defaultDistanceJointDef
@@ -17,16 +30,8 @@ defaultDistanceJointDef' = liftIO B2.defaultDistanceJointDef
 createDistanceJoint' ::
     (IOE :> es, Prim :> es) => World -> DistanceJointDef -> Eff es Joint
 createDistanceJoint' world def = do
-    let mapRef = wJoints world
     jointId <- liftIO $ B2.createDistanceJoint (wWorldId world) def
-    let joint =
-            Joint {
-                jWorld = world,
-                jJointId = jointId
-            }
-    map' <- readIORef mapRef
-    writeIORef mapRef $ M.insert jointId joint map'
-    return joint
+    createJoint_ world jointId
 
 defaultMoverJointDef' :: (IOE :> es) => Eff es MoverJointDef
 defaultMoverJointDef' = liftIO B2.defaultMoverJointDef
@@ -34,16 +39,8 @@ defaultMoverJointDef' = liftIO B2.defaultMoverJointDef
 createMoverJoint' ::
     (IOE :> es, Prim :> es) => World -> MoverJointDef -> Eff es Joint
 createMoverJoint' world def = do
-    let mapRef = wJoints world
     jointId <- liftIO $ B2.createMoverJoint (wWorldId world) def
-    let joint =
-            Joint {
-                jWorld = world,
-                jJointId = jointId
-            }
-    map' <- readIORef mapRef
-    writeIORef mapRef $ M.insert jointId joint map'
-    return joint
+    createJoint_ world jointId
 
 defaultPogoJointDef' :: (IOE :> es) => Eff es PogoJointDef
 defaultPogoJointDef' = liftIO B2.defaultPogoJointDef
@@ -51,16 +48,8 @@ defaultPogoJointDef' = liftIO B2.defaultPogoJointDef
 createPogoJoint' ::
     (IOE :> es, Prim :> es) => World -> PogoJointDef -> Eff es Joint
 createPogoJoint' world def = do
-    let mapRef = wJoints world
     jointId <- liftIO $ B2.createPogoJoint (wWorldId world) def
-    let joint =
-            Joint {
-                jWorld = world,
-                jJointId = jointId
-            }
-    map' <- readIORef mapRef
-    writeIORef mapRef $ M.insert jointId joint map'
-    return joint
+    createJoint_ world jointId
 
 destroyJoint' :: (IOE :> es, Prim :> es) => Joint -> Eff es ()
 destroyJoint' joint = do
