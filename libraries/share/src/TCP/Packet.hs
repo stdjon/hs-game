@@ -80,7 +80,7 @@ recvPacketData socket =
                             >>= maybe
                                 (return Nothing)
                                 ( \lenBS -> do
-                                    len <- byteStringToWord32 lenBS
+                                    let len = byteStringToWord32 lenBS
                                     myRecv socket $ fromIntegral len
                                 )
                     else return Nothing
@@ -95,22 +95,21 @@ recvPacket s = do
                 if B.length bs >= 4
                     then do
                         let (hdr, bdy) = B.splitAt 4 bs
-                        case C.unpack hdr of
+                        return $ case C.unpack hdr of
                             BYE_HEADER -> recvByePacket_
                             PING_HEADER -> recvPingPacket_ bdy
                             PONG_HEADER -> recvPongPacket_ bdy
                             SET_VALUE_HEADER -> recvSetValuePacket_ bdy
-                            _ -> return Nothing
+                            _ -> Nothing
                     else return Nothing
             )
 
 --
 
-sendPacketData :: (MonadIO m) => Socket -> m ByteString -> m ()
-sendPacketData socket ioBS = do
-    bs <- ioBS
+sendPacketData :: (MonadIO m) => Socket -> ByteString -> m ()
+sendPacketData socket bs = do
     let len = fromIntegral $ B.length bs
-    lenBS <- word32ToByteString len
+    let lenBS = word32ToByteString len
     let packBS = packetHeaderBS <> lenBS <> bs
     send socket packBS
 
@@ -124,42 +123,34 @@ sendPacket s p =
 
 --
 
-byteStringToWord32 :: (MonadIO m) => ByteString -> m Word32
-byteStringToWord32 =
-    return . G.runGet G.getWord32be . B.fromStrict
+byteStringToWord32 :: ByteString -> Word32
+byteStringToWord32 = G.runGet G.getWord32be . B.fromStrict
 
-word32ToByteString :: (MonadIO m) => Word32 -> m ByteString
-word32ToByteString =
-    return . B.toStrict . P.runPut . P.putWord32be
+word32ToByteString :: Word32 -> ByteString
+word32ToByteString = B.toStrict . P.runPut . P.putWord32be
 
 --
 
-recvByePacket_ :: (MonadIO m) => m (Maybe Packet)
-recvByePacket_ = return $ Just ByePacket
+recvByePacket_ :: Maybe Packet
+recvByePacket_ = Just ByePacket
 
-sendByePacket_ :: (MonadIO m) => m ByteString
-sendByePacket_ = return $ C.pack BYE_HEADER
+sendByePacket_ :: ByteString
+sendByePacket_ = C.pack BYE_HEADER
 
-recvPingPacket_ :: (MonadIO m) => ByteString -> m (Maybe Packet)
-recvPingPacket_ body =
-    Just . PingPacket <$> byteStringToWord32 body
+recvPingPacket_ :: ByteString -> Maybe Packet
+recvPingPacket_ = Just . PingPacket . byteStringToWord32
 
-sendPingPacket_ :: (MonadIO m) => Word32 -> m ByteString
-sendPingPacket_ n =
-    (C.pack PING_HEADER <>) <$> word32ToByteString n
+sendPingPacket_ :: Word32 -> ByteString
+sendPingPacket_ = (C.pack PING_HEADER <>) . word32ToByteString
 
-recvPongPacket_ :: (MonadIO m) => ByteString -> m (Maybe Packet)
-recvPongPacket_ body =
-    Just . PongPacket <$> byteStringToWord32 body
+recvPongPacket_ :: ByteString -> Maybe Packet
+recvPongPacket_ = Just . PongPacket . byteStringToWord32
 
-sendPongPacket_ :: (MonadIO m) => Word32 -> m ByteString
-sendPongPacket_ n =
-    (C.pack PONG_HEADER <>) <$> word32ToByteString n
+sendPongPacket_ :: Word32 -> ByteString
+sendPongPacket_ = (C.pack PONG_HEADER <>) . word32ToByteString
 
-recvSetValuePacket_ :: (MonadIO m) => ByteString -> m (Maybe Packet)
-recvSetValuePacket_ body =
-    Just . SetValuePacket <$> byteStringToWord32 body
+recvSetValuePacket_ :: ByteString -> Maybe Packet
+recvSetValuePacket_ = Just . SetValuePacket . byteStringToWord32
 
-sendSetValuePacket_ :: (MonadIO m) => Word32 -> m ByteString
-sendSetValuePacket_ n =
-    (C.pack SET_VALUE_HEADER <>) <$> word32ToByteString n
+sendSetValuePacket_ :: Word32 -> ByteString
+sendSetValuePacket_ = (C.pack SET_VALUE_HEADER <>) . word32ToByteString
