@@ -14,11 +14,11 @@ import TCP.Packet
 import TCP.Server
 
 import DearImGui
-import DearImGui.OpenGL3 (
-    openGL3Init,
-    openGL3NewFrame,
-    openGL3RenderDrawData,
-    openGL3Shutdown,
+import DearImGui.OpenGL2 (
+    openGL2Init,
+    openGL2NewFrame,
+    openGL2RenderDrawData,
+    openGL2Shutdown,
  )
 import DearImGui.Raw (addConfigFlags)
 import DearImGui.Raw.Font (addFontFromFileTTF)
@@ -150,7 +150,7 @@ runEditor' opts = do
 
     initBackends wnd glC = do
         managed_ $ bracket_ (sdl2InitForOpenGL wnd glC) sdl2Shutdown
-        managed_ $ bracket_ openGL3Init openGL3Shutdown
+        managed_ $ bracket_ openGL2Init openGL2Shutdown
 
 mainMenu :: Window -> AppState'
 mainMenu window = do
@@ -181,6 +181,8 @@ mainMenu window = do
                 when change $ do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
+            text "    "
+            text =<< getVersion
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessM gotQuitEvent $ do
@@ -208,7 +210,7 @@ mainLoop window font = unlessM gotQuitEvent $ do
     finishFrame
   where
     startFrame = do
-        openGL3NewFrame
+        openGL2NewFrame
         sdl2NewFrame
         pushFont font
         newFrame
@@ -217,7 +219,7 @@ mainLoop window font = unlessM gotQuitEvent $ do
         popFont
         glClear GL_COLOR_BUFFER_BIT
         render
-        openGL3RenderDrawData =<< getDrawData
+        openGL2RenderDrawData =<< getDrawData
         glSwapWindow window
         mainLoop window font
 

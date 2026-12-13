@@ -51,10 +51,10 @@ clean:
 	cabal v2-clean
 
 edit: editor
-	cabal v2-run editor -- $_
+	cabal v2-run editor -- $A
 
 run: runtime
-	cabal v2-run runtime -- $_
+	cabal v2-run runtime -- $A
 
 format:
 	fourmolu -i editor libraries runtime

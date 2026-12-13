@@ -1,3 +1,5 @@
+#include "win32_clipboard_helper.h"
+
 #ifdef _WIN32
 #include <windows.h>
 #endif

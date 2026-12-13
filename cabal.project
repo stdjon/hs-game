@@ -4,4 +4,6 @@ packages:
     libraries/share/share.cabal
     editor/editor.cabal
     runtime/runtime.cabal
+constraints:
+    dear-imgui -opengl3 +opengl2
 optimization: 2
