@@ -85,11 +85,11 @@ library
     -- Modules included in this library but not exported.
     other-modules:
         Editor.AppState,
+        Editor.Clipboard,
         Editor.Configuration,
         Editor.KeyboardShortcuts,
         Editor.Options,
         Editor.Process,
-        Editor.Win32Clipboard,
         Editor.Windows.ControlWindow,
         Editor.Windows.DBWindow,
         Editor.Windows.LogWindow,
@@ -103,9 +103,11 @@ library
     build-depends:
         share,
 
-    c-sources: cbits/win32_clipboard_helper.c
+    c-sources:
+        cbits/macos_clipboard_helper.c,
+        cbits/win32_clipboard_helper.c,
     include-dirs: include
-    includes: win32_clipboard_helper.h
+    includes: clipboard_helper.h
 
     -- Directories containing source files.
     hs-source-dirs:   src

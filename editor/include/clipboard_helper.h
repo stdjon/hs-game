@@ -1,5 +1,5 @@
-#ifndef WIN32_CLIPBOARD_HELPER_H_
-#define WIN32_CLIPBOARD_HELPER_H_
+#ifndef CLIPBOARD_HELPER_H_
+#define CLIPBOARD_HELPER_H_
 
 #include <stddef.h>
 

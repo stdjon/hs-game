@@ -3,7 +3,7 @@
 module Editor.Windows.LogWindow where
 
 import Editor.AppState
-import Editor.Win32Clipboard (win32SetClipboardData)
+import Editor.Clipboard (setClipboardData)
 
 import Control.Monad (forM_, when)
 import Control.Monad.IO.Class (liftIO)
@@ -26,8 +26,7 @@ copyLogStrings appState = do
     let logRef = logs appState
     ls <- readIORef logRef
     let string = intercalate "\n" (toList ls) <> "\n"
-    -- TODO: would be nice to support non-Win32 systems here too…
-    withCStringLen string $ uncurry win32SetClipboardData
+    withCStringLen string $ uncurry setClipboardData
 
 logWindow :: AppState'
 logWindow = do

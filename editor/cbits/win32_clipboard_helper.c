@@ -1,11 +1,9 @@
-#include "win32_clipboard_helper.h"
-
 #ifdef _WIN32
+#include "clipboard_helper.h"
+
 #include <windows.h>
-#endif
 
 void Help_SetClipboardData(const char *string, size_t len) {
-#ifdef _WIN32
     HGLOBAL hgmem = GlobalAlloc(GMEM_MOVEABLE, len);
     if(hgmem) {
         LPVOID ptr = GlobalLock(hgmem);
@@ -19,6 +17,6 @@ void Help_SetClipboardData(const char *string, size_t len) {
             }
         }
     }
-#endif
 }
+#endif
 
