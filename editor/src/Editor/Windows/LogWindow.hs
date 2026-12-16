@@ -14,7 +14,6 @@ import Data.List (intercalate)
 import qualified Data.Sequence as S
 import qualified Data.Text as T
 import DearImGui
-import Foreign.C.String (withCStringLen)
 
 clearLog :: AppState -> IO ()
 clearLog appState = do
@@ -26,7 +25,7 @@ copyLogStrings appState = do
     let logRef = logs appState
     ls <- readIORef logRef
     let string = intercalate "\n" (toList ls) <> "\n"
-    withCStringLen string $ uncurry setClipboardData
+    setClipboardData string
 
 logWindow :: AppState'
 logWindow = do
