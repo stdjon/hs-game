@@ -6,6 +6,7 @@ module Editor (runEditor) where
 import Editor.AppState
 import Editor.KeyboardShortcuts
 import Editor.Options
+import Editor.Platform
 import Editor.Windows.ControlWindow
 import Editor.Windows.DBWindow
 import Editor.Windows.LogWindow
@@ -160,29 +161,45 @@ mainMenu window = do
     liftIO $ do
         withMainMenuBarOpen $ do
             withMenuOpen "File" $ do
-                menuItem "Quit     *F4" >>= \m ->
+                q <- quit
+                menuItem q >>= \m ->
                     when m $ setShouldQuit appState
             withMenuOpen "Game" $ do
-                menuItem "Build     ^B" >>= \m ->
+                bu <- menuText "Build     " "B"
+                menuItem bu >>= \m ->
                     when m $ buildGame appState
-                menuItem "Launch    ^L" >>= \m ->
+                la <- menuText "Launch    " "L"
+                menuItem la >>= \m ->
                     when m $ launchGame appState
             withMenuOpen "Log" $ do
-                menuItem "Clear     ^K" >>= \m ->
+                cl <- menuText "Clear     " "K"
+                menuItem cl >>= \m ->
                     when m $ clearLog appState
-                menuItem "Copy      ^C" >>= \m ->
+                co <- menuText "Copy      " "C"
+                menuItem co >>= \m ->
                     when m $ copyLogStrings appState
             -- separator
             text "    "
             text $ T.pack $ show pc
+            text "    "
+            text =<< (T.pack <$> getPlatform)
             text "    "
             -- separator
             checkbox "Maximized" maximize >>= \change -> do
                 when change $ do
                     windowMode' <- ifM (readIORef maximize) (return Maximized) (return Windowed)
                     setWindowMode window windowMode'
-            text "    "
-            text =<< getVersion
+  where
+    isMacOS = do
+        platform <- getPlatform
+        return $ platform == "MacOS"
+    quit = do
+        mac <- isMacOS
+        return $ if mac then "Quit      #Q" else "Quit     *F4"
+    menuText s k = do
+        mac <- isMacOS
+        let char = if mac then "#" else "^"
+        return $ T.append s $ T.append char k
 
 mainLoop :: Window -> Font -> AppState'
 mainLoop window font = unlessM gotQuitEvent $ do

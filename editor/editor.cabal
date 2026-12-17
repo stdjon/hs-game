@@ -89,6 +89,7 @@ library
         Editor.Configuration,
         Editor.KeyboardShortcuts,
         Editor.Options,
+        Editor.Platform,
         Editor.Process,
         Editor.Windows.ControlWindow,
         Editor.Windows.DBWindow,
@@ -105,9 +106,12 @@ library
 
     c-sources:
         cbits/macos_clipboard_helper.c,
+        cbits/platform_helper.c,
         cbits/win32_clipboard_helper.c,
     include-dirs: include
-    includes: clipboard_helper.h
+    includes:
+        clipboard_helper.h,
+        platform_helper.h
 
     -- Directories containing source files.
     hs-source-dirs:   src
