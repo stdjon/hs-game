@@ -125,7 +125,7 @@ runEditor' opts = do
                     initBackends window glContext
                     liftIO $ do
                         runPacketServer appState
-                        font <- loadFont "assets/fonts/FantasqueSansMono-Bold.ttf"
+                        font <- loadFont "assets/fonts/DejaVuSansMono-Bold.ttf"
                         flip evalStateT appState $ mainLoop window font
             )
             (destroyAppState appState)
@@ -195,10 +195,10 @@ mainMenu window = do
         return $ platform == "MacOS"
     quit = do
         mac <- isMacOS
-        return $ if mac then "Quit      #Q" else "Quit     *F4"
+        return $ if mac then "Quit      ⌘Q" else "Quit     *F4"
     menuText s k = do
         mac <- isMacOS
-        let char = if mac then "#" else "^"
+        let char = if mac then "⌘" else "^"
         return $ T.append s $ T.append char k
 
 mainLoop :: Window -> Font -> AppState'
