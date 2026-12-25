@@ -1,10 +1,14 @@
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeOperators #-}
 
 module Physics.Joint where
 
+import ECS.Components
+import ECS.World
 import Physics.Types
 
+import Apecs.Effectful (ECS, newEntity)
 import B2.Box2D as B2
 import B2.Id as B2
 import B2.Types as B2
@@ -12,11 +16,14 @@ import qualified Data.Map as M
 import Effectful
 import Effectful.Prim.IORef (Prim, readIORef, writeIORef)
 
-createJoint_ :: (IOE :> es, Prim :> es) => World -> JointId -> Eff es Joint
+createJoint_ ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) => World -> JointId -> Eff es Joint
 createJoint_ world jointId = do
     let mapRef = wJoints world
+    entity <- newEntity @ECSWorld $ JointCmpt jointId
     let joint =
             Joint {
+                jEntity = entity,
                 jWorld = world,
                 jJointId = jointId
             }
@@ -28,7 +35,8 @@ defaultDistanceJointDef' :: (IOE :> es) => Eff es DistanceJointDef
 defaultDistanceJointDef' = liftIO B2.defaultDistanceJointDef
 
 createDistanceJoint' ::
-    (IOE :> es, Prim :> es) => World -> DistanceJointDef -> Eff es Joint
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> DistanceJointDef -> Eff es Joint
 createDistanceJoint' world def = do
     jointId <- liftIO $ B2.createDistanceJoint (wWorldId world) def
     createJoint_ world jointId
@@ -37,7 +45,8 @@ defaultMoverJointDef' :: (IOE :> es) => Eff es MoverJointDef
 defaultMoverJointDef' = liftIO B2.defaultMoverJointDef
 
 createMoverJoint' ::
-    (IOE :> es, Prim :> es) => World -> MoverJointDef -> Eff es Joint
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> MoverJointDef -> Eff es Joint
 createMoverJoint' world def = do
     jointId <- liftIO $ B2.createMoverJoint (wWorldId world) def
     createJoint_ world jointId
@@ -46,7 +55,8 @@ defaultPogoJointDef' :: (IOE :> es) => Eff es PogoJointDef
 defaultPogoJointDef' = liftIO B2.defaultPogoJointDef
 
 createPogoJoint' ::
-    (IOE :> es, Prim :> es) => World -> PogoJointDef -> Eff es Joint
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> PogoJointDef -> Eff es Joint
 createPogoJoint' world def = do
     jointId <- liftIO $ B2.createPogoJoint (wWorldId world) def
     createJoint_ world jointId

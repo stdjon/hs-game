@@ -1,10 +1,14 @@
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeOperators #-}
 
 module Physics.Body where
 
+import ECS.Components
+import ECS.World
 import Physics.Types
 
+import Apecs.Effectful (ECS, newEntity)
 import B2.Box2D as B2
 import B2.Types as B2
 import qualified Data.Map as M
@@ -14,13 +18,16 @@ import Effectful.Prim.IORef (Prim, newIORef, readIORef, writeIORef)
 defaultBodyDef' :: (IOE :> es) => Eff es BodyDef
 defaultBodyDef' = liftIO B2.defaultBodyDef
 
-createBody' :: (IOE :> es, Prim :> es) => World -> BodyDef -> Eff es Body
+createBody' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) => World -> BodyDef -> Eff es Body
 createBody' world def = do
     let mapRef = wBodies world
     bodyId <- liftIO $ B2.createBody (wWorldId world) def
     shapes <- newIORef M.empty
+    entity <- newEntity @ECSWorld $ BodyCmpt bodyId
     let body =
             Body {
+                bEntity = entity,
                 bWorld = world,
                 bBodyId = bodyId,
                 bShapes = shapes

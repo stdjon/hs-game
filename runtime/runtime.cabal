@@ -57,6 +57,7 @@ common warnings
 common depends
     build-depends:
         HsBox2D ^>= 0.0.0.1,
+        apecs-effectful ^>= 0.1.0.0,
         binary >= 0.8.9.3 && < 0.9,
         bytestring >= 0.12.2.0 && < 0.13,
         containers ^>= 0.7,
@@ -84,6 +85,8 @@ library
     -- Modules included in this library but not exported.
     other-modules:
         DB.Effect,
+        ECS.Components,
+        ECS.World,
         Logic.Update,
         Physics.Body,
         Physics.Effect,

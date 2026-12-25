@@ -5,6 +5,7 @@
 module Runtime (startRuntime) where
 
 import DB.Effect
+import ECS.World
 import NK
 import Physics.Effect
 import Runtime.AppState
@@ -20,6 +21,7 @@ import SDL.Video
 import TCP.Client
 import TCP.Packet
 
+import Apecs.Effectful (ECS, runECS)
 import Control.Concurrent.MVar (takeMVar)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (whenM)
@@ -40,6 +42,7 @@ runInitialEffects ::
           ConfigurationE,
           ConnectTCPE,
           PhysicsE,
+          ECS ECSWorld,
           VideoE,
           RenderE,
           EventsE,
@@ -66,6 +69,7 @@ runInitialEffects =
         . runEventsE
         . runRenderE
         . runVideoE
+        . runECS initECSWorld
         . runPhysicsE
         . runConnectTCPE
         . runConfigurationE

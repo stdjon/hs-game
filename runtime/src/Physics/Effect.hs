@@ -10,12 +10,14 @@
 
 module Physics.Effect where
 
+import ECS.World
 import Physics.Body
 import Physics.Joint
 import Physics.Shape
 import Physics.Types
 import Physics.World
 
+import Apecs.Effectful (ECS)
 import qualified B2.Collision as B2
 import qualified B2.Types as B2
 import Effectful
@@ -53,7 +55,8 @@ data PhysicsE :: Effect where
 
 makeEffect ''PhysicsE
 
-runPhysicsE :: (IOE :> es, Prim :> es) => Eff (PhysicsE : es) a -> Eff es a
+runPhysicsE ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) => Eff (PhysicsE : es) a -> Eff es a
 runPhysicsE = interpret $ \env -> \case
     DefaultWorldDef -> localSeqUnlift env $ const defaultWorldDef'
     CreateWorld d -> localSeqUnlift env $ const (createWorld' d)
