@@ -47,7 +47,7 @@ import SDL (
     windowResizable,
  )
 
-import Control.Concurrent (forkIO)
+import Control.Concurrent (forkIO, threadDelay)
 import Control.Concurrent.STM (atomically, readTChan, writeTChan)
 import Control.Exception (bracket, bracket_, finally)
 import Control.Monad (forM_, void, when)
@@ -224,6 +224,7 @@ mainLoop window font = unlessM gotQuitEvent $ do
     dbWindow
     controlWindow
     valueWindow
+    liftIO $ threadDelay 100000
     finishFrame
   where
     startFrame = do
