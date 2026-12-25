@@ -8,7 +8,7 @@ import ECS.Components
 import ECS.World
 import Physics.Types
 
-import Apecs.Effectful (ECS, newEntity)
+import Apecs.Effectful (ECS, newEntity, set)
 import B2.Box2D as B2
 import B2.Id as B2
 import B2.Types as B2
@@ -20,7 +20,7 @@ createJoint_ ::
     (IOE :> es, ECS ECSWorld :> es, Prim :> es) => World -> JointId -> Eff es Joint
 createJoint_ world jointId = do
     let mapRef = wJoints world
-    entity <- newEntity @ECSWorld $ JointCmpt jointId
+    entity <- newEntity @ECSWorld ()
     let joint =
             Joint {
                 jEntity = entity,
@@ -28,6 +28,7 @@ createJoint_ world jointId = do
                 jJointId = jointId
             }
     map' <- readIORef mapRef
+    set @ECSWorld entity $ JointCmpt joint
     writeIORef mapRef $ M.insert jointId joint map'
     return joint
 

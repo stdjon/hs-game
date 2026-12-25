@@ -1,5 +1,6 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE OverloadedLabels #-}
 {-# LANGUAGE TypeOperators #-}
 
 module Runtime (startRuntime) where
@@ -22,6 +23,8 @@ import TCP.Client
 import TCP.Packet
 
 import Apecs.Effectful (ECS, runECS)
+import qualified B2.MathTypes as B2
+import qualified B2.Types as B2
 import Control.Concurrent.MVar (takeMVar)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (whenM)
@@ -30,7 +33,8 @@ import Effectful.Concurrent (Concurrent, forkIO, runConcurrent)
 import Effectful.Concurrent.STM (TChan, atomically, readTChan, writeTChan)
 import Effectful.Exception (finally)
 import Effectful.Prim.IORef (IORef, Prim, readIORef, runPrim, writeIORef)
-import Effectful.State.Static.Shared (State, modify, runState)
+import Effectful.State.Static.Shared (State, gets, modify, runState)
+import Optics.Core ((.~), (<&>))
 import Options.Applicative
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 
@@ -100,6 +104,7 @@ startRuntime' opts =
             mAS <- createAppState opts
             forM_ mAS $ \as -> do
                 runState as $ runAppStateE $ do
+                    createPhysicsScene
                     finally
                         ( do
                             when tcpClient $ do
@@ -130,3 +135,15 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
                     modify $ \as -> as {asLogicValue = fromIntegral n}
                 _ -> return ()
             loop
+
+createPhysicsScene ::
+    (ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) => Eff es ()
+createPhysicsScene = do
+    bodyDef <-
+        defaultBodyDef
+            <&> (#position .~ B2.Pos 0 0)
+                . (#type .~ B2.StaticBody)
+    body <- gets asWorld >>= (`createBody` bodyDef)
+    box <- makeBox 100 100
+    shapeDef <- defaultShapeDef
+    void $ createPolygonShape body shapeDef box

@@ -27,8 +27,8 @@ createShape_ body shapeId = do
                 sShapeId = shapeId
             }
     map' <- readIORef mapRef
+    set @ECSWorld (bEntity body) (ShapeCmpt shape)
     writeIORef mapRef $ M.insert shapeId shape map'
-    set @ECSWorld (bEntity body) (ShapeCmpt shapeId)
     return shape
 
 makeBox' :: (IOE :> es) => Float -> Float -> Eff es Polygon
@@ -68,3 +68,9 @@ destroyShape' shape updateBodyMass = do
 
 isValidShape' :: (IOE :> es) => Shape -> Eff es Bool
 isValidShape' shape = liftIO $ shape_IsValid $ sShapeId shape
+
+getTypeShape' :: (IOE :> es) => Shape -> Eff es ShapeType
+getTypeShape' shape = liftIO $ shape_GetType $ sShapeId shape
+
+getPolygonShape' :: (IOE :> es) => Shape -> Eff es Polygon
+getPolygonShape' shape = liftIO $ shape_GetPolygon $ sShapeId shape

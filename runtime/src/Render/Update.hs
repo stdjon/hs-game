@@ -1,20 +1,59 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE OverloadedLabels #-}
+{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeOperators #-}
 
 module Render.Update where
 
+import ECS.Components
+import ECS.World
 import NK
+import Physics.Effect
 import Runtime.AppState
 import SDL.Font
 import SDL.Render
 import SDL.Video
 
-import Control.Monad (void)
+import Apecs.Effectful (ECS, cmapM_)
+import B2.MathTypes as B2
+import B2.Types as B2
+import Control.Monad (void, when)
 import Data.Bits ((.&.), (.>>.))
+import qualified Data.Vector as V
 import Effectful
 import Effectful.State.Static.Shared (State, gets, modify)
-import Linear (V2 (..), V4 (..))
+import Linear (V2 (..), V4 (..), (!*))
+import Optics.Core ((^.))
+
+convertVertices :: B2.Pos -> B2.Rot -> V.Vector B2.Vec2 -> V.Vector Point
+convertVertices pos rot verts = fmap convert verts
+  where
+    convert v =
+        let v' = position v
+            v'' = rotation rot !* v'
+        in v'' + position pos
+    rotation r =
+        let c = (r ^. #c)
+            s = (r ^. #s)
+            r1 = V2 c (negate s)
+            r2 = V2 s c
+        in V2 r1 r2
+    position p = V2 (p ^. #x) (p ^. #y)
+
+renderShapes ::
+    (ECS ECSWorld :> es, PhysicsE :> es, RenderE :> es, State AppState :> es) =>
+    Eff es ()
+renderShapes = do
+    cmapM_ @ECSWorld $ \(BodyCmpt body, ShapeCmpt shape) -> do
+        type' <- getTypeShape shape
+        when (type' == B2.PolygonShape) $ do
+            pos <- getPositionBody body
+            rot <- getRotationBody body
+            rnd <- gets asRenderer
+            poly <- getPolygonShape shape
+            let verts = convertVertices pos rot (poly ^. #vertices)
+            void $ renderConvexGeometry rnd verts (V4 0 0 255 255)
 
 windowWH :: (State AppState :> es, VideoE :> es) => Eff es (Float, Float)
 windowWH = do
@@ -27,7 +66,14 @@ windowWH = do
             return (fromIntegral $ dmWidth dm, fromIntegral $ dmHeight dm)
 
 renderUpdate ::
-    (NKE :> es, RenderE :> es, State AppState :> es, VideoE :> es) => Eff es ()
+    ( ECS ECSWorld :> es,
+      NKE :> es,
+      PhysicsE :> es,
+      RenderE :> es,
+      State AppState :> es,
+      VideoE :> es
+    ) =>
+    Eff es ()
 renderUpdate = do
     rnd <- gets asRenderer
     ctx <- gets asNkContext
@@ -40,6 +86,7 @@ renderUpdate = do
         w = w'
         h = h' - y
     void $ renderFillRect rnd (V4 x y w h)
+    renderShapes
     nkForeach ctx
     void $ renderPresent rnd
     k <- gets asFrameCount

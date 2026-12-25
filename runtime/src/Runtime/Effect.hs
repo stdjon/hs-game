@@ -9,6 +9,7 @@
 module Runtime.Effect where
 
 import DB.Effect
+import ECS.World
 import Logic.Update
 import NK
 import Physics.Effect
@@ -22,6 +23,7 @@ import SDL.Font
 import SDL.Render
 import SDL.Video
 
+import Apecs.Effectful (ECS)
 import B2.MathTypes as B2
 import Control.Monad.Extra
 import Effectful
@@ -69,6 +71,7 @@ updateAppState = send UpdateAppState
 
 runAppStateE ::
     ( IOE :> es,
+      ECS ECSWorld :> es,
       DBE :> es,
       EventsE :> es,
       FontE :> es,
@@ -148,6 +151,7 @@ destroyAppState' = do
 
 updateAppState' ::
     ( IOE :> es,
+      ECS ECSWorld :> es,
       EventsE :> es,
       NKE :> es,
       PhysicsE :> es,

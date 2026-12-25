@@ -19,6 +19,7 @@ import Physics.World
 
 import Apecs.Effectful (ECS)
 import qualified B2.Collision as B2
+import qualified B2.MathTypes as B2
 import qualified B2.Types as B2
 import Effectful
 import Effectful.Dispatch.Dynamic
@@ -37,6 +38,8 @@ data PhysicsE :: Effect where
     CreateBody :: World -> B2.BodyDef -> PhysicsE m Body
     DestroyBody :: Body -> PhysicsE m ()
     IsValidBody :: Body -> PhysicsE m Bool
+    GetPositionBody :: Body -> PhysicsE m B2.Pos
+    GetRotationBody :: Body -> PhysicsE m B2.Rot
     MakeBox :: Float -> Float -> PhysicsE m B2.Polygon
     DefaultShapeDef :: PhysicsE m B2.ShapeDef
     CreateCapsuleShape :: Body -> B2.ShapeDef -> B2.Capsule -> PhysicsE m Shape
@@ -44,6 +47,8 @@ data PhysicsE :: Effect where
     CreatePolygonShape :: Body -> B2.ShapeDef -> B2.Polygon -> PhysicsE m Shape
     DestroyShape :: Shape -> Bool -> PhysicsE m ()
     IsValidShape :: Shape -> PhysicsE m Bool
+    GetTypeShape :: Shape -> PhysicsE m B2.ShapeType
+    GetPolygonShape :: Shape -> PhysicsE m B2.Polygon
     DefaultDistanceJointDef :: PhysicsE m B2.DistanceJointDef
     CreateDistanceJoint :: World -> B2.DistanceJointDef -> PhysicsE m Joint
     DefaultMoverJointDef :: PhysicsE m B2.MoverJointDef
@@ -67,6 +72,8 @@ runPhysicsE = interpret $ \env -> \case
     CreateBody w d -> localSeqUnlift env $ const (createBody' w d)
     DestroyBody i -> localSeqUnlift env $ const (destroyBody' i)
     IsValidBody i -> localSeqUnlift env $ const (isValidBody' i)
+    GetPositionBody i -> localSeqUnlift env $ const (getPositionBody' i)
+    GetRotationBody i -> localSeqUnlift env $ const (getRotationBody' i)
     MakeBox hw hh -> localSeqUnlift env $ const (makeBox' hw hh)
     DefaultShapeDef -> localSeqUnlift env $ const defaultShapeDef'
     CreateCapsuleShape b d c -> localSeqUnlift env $ const (createCapsuleShape' b d c)
@@ -74,6 +81,8 @@ runPhysicsE = interpret $ \env -> \case
     CreatePolygonShape b d p -> localSeqUnlift env $ const (createPolygonShape' b d p)
     DestroyShape i b -> localSeqUnlift env $ const (destroyShape' i b)
     IsValidShape i -> localSeqUnlift env $ const (isValidShape' i)
+    GetTypeShape i -> localSeqUnlift env $ const (getTypeShape' i)
+    GetPolygonShape i -> localSeqUnlift env $ const (getPolygonShape' i)
     DefaultDistanceJointDef -> localSeqUnlift env $ const defaultDistanceJointDef'
     CreateDistanceJoint w d -> localSeqUnlift env $ const (createDistanceJoint' w d)
     DefaultMoverJointDef -> localSeqUnlift env $ const defaultMoverJointDef'

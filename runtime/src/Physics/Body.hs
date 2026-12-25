@@ -8,8 +8,9 @@ import ECS.Components
 import ECS.World
 import Physics.Types
 
-import Apecs.Effectful (ECS, newEntity)
+import Apecs.Effectful (ECS, newEntity, set)
 import B2.Box2D as B2
+import B2.MathTypes as B2
 import B2.Types as B2
 import qualified Data.Map as M
 import Effectful
@@ -24,7 +25,7 @@ createBody' world def = do
     let mapRef = wBodies world
     bodyId <- liftIO $ B2.createBody (wWorldId world) def
     shapes <- newIORef M.empty
-    entity <- newEntity @ECSWorld $ BodyCmpt bodyId
+    entity <- newEntity @ECSWorld ()
     let body =
             Body {
                 bEntity = entity,
@@ -33,6 +34,7 @@ createBody' world def = do
                 bShapes = shapes
             }
     map' <- readIORef mapRef
+    set @ECSWorld entity $ BodyCmpt body
     writeIORef mapRef $ M.insert bodyId body map'
     return body
 
@@ -46,3 +48,9 @@ destroyBody' body = do
 
 isValidBody' :: (IOE :> es) => Body -> Eff es Bool
 isValidBody' body = liftIO $ body_IsValid $ bBodyId body
+
+getPositionBody' :: (IOE :> es) => Body -> Eff es Pos
+getPositionBody' body = liftIO $ body_GetPosition $ bBodyId body
+
+getRotationBody' :: (IOE :> es) => Body -> Eff es Rot
+getRotationBody' body = liftIO $ body_GetRotation $ bBodyId body
