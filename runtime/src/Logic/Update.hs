@@ -27,7 +27,7 @@ logicUpdate ::
     Eff es ()
 logicUpdate cbs timeStep subStepCount = do
     world <- gets asWorld
-    stepWorld world timeStep subStepCount
+    worldStep world timeStep subStepCount
     gets asNkContext >>= (`updateNK` cbs)
 
 updateNK ::

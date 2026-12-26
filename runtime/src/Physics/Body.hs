@@ -46,11 +46,11 @@ destroyBody' body = do
     writeIORef mapRef $ M.delete bodyId map'
     liftIO $ B2.destroyBody bodyId
 
-isValidBody' :: (IOE :> es) => Body -> Eff es Bool
-isValidBody' body = liftIO $ body_IsValid $ bBodyId body
+bodyIsValid' :: (IOE :> es) => Body -> Eff es Bool
+bodyIsValid' body = liftIO $ body_IsValid $ bBodyId body
 
-getPositionBody' :: (IOE :> es) => Body -> Eff es Pos
-getPositionBody' body = liftIO $ body_GetPosition $ bBodyId body
+bodyGetPosition' :: (IOE :> es) => Body -> Eff es Pos
+bodyGetPosition' body = liftIO $ body_GetPosition $ bBodyId body
 
-getRotationBody' :: (IOE :> es) => Body -> Eff es Rot
-getRotationBody' body = liftIO $ body_GetRotation $ bBodyId body
+bodyGetRotation' :: (IOE :> es) => Body -> Eff es Rot
+bodyGetRotation' body = liftIO $ body_GetRotation $ bBodyId body

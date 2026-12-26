@@ -66,11 +66,11 @@ destroyShape' shape updateBodyMass = do
     writeIORef mapRef $ M.delete shapeId map'
     liftIO $ B2.destroyShape (sShapeId shape) updateBodyMass
 
-isValidShape' :: (IOE :> es) => Shape -> Eff es Bool
-isValidShape' shape = liftIO $ shape_IsValid $ sShapeId shape
+shapeIsValid' :: (IOE :> es) => Shape -> Eff es Bool
+shapeIsValid' shape = liftIO $ shape_IsValid $ sShapeId shape
 
-getTypeShape' :: (IOE :> es) => Shape -> Eff es ShapeType
-getTypeShape' shape = liftIO $ shape_GetType $ sShapeId shape
+shapeGetType' :: (IOE :> es) => Shape -> Eff es ShapeType
+shapeGetType' shape = liftIO $ shape_GetType $ sShapeId shape
 
-getPolygonShape' :: (IOE :> es) => Shape -> Eff es Polygon
-getPolygonShape' shape = liftIO $ shape_GetPolygon $ sShapeId shape
+shapeGetPolygon' :: (IOE :> es) => Shape -> Eff es Polygon
+shapeGetPolygon' shape = liftIO $ shape_GetPolygon $ sShapeId shape

@@ -46,12 +46,12 @@ renderShapes ::
     Eff es ()
 renderShapes = do
     cmapM_ @ECSWorld $ \(BodyCmpt body, ShapeCmpt shape) -> do
-        type' <- getTypeShape shape
+        type' <- shapeGetType shape
         when (type' == B2.PolygonShape) $ do
-            pos <- getPositionBody body
-            rot <- getRotationBody body
+            pos <- bodyGetPosition body
+            rot <- bodyGetRotation body
             rnd <- gets asRenderer
-            poly <- getPolygonShape shape
+            poly <- shapeGetPolygon shape
             let verts = convertVertices pos rot (poly ^. #vertices)
             void $ renderConvexGeometry rnd verts (V4 0 0 255 255)
 

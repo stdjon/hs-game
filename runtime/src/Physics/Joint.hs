@@ -70,5 +70,5 @@ destroyJoint' joint = do
     writeIORef mapRef $ M.delete jointId map'
     liftIO $ B2.destroyJoint jointId
 
-isValidJoint' :: (IOE :> es) => Joint -> Eff es Bool
-isValidJoint' joint = liftIO $ joint_IsValid $ jJointId joint
+jointIsValid' :: (IOE :> es) => Joint -> Eff es Bool
+jointIsValid' joint = liftIO $ joint_IsValid $ jJointId joint

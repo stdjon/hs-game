@@ -29,9 +29,9 @@ createWorld' def = do
 destroyWorld' :: (IOE :> es) => World -> Eff es ()
 destroyWorld' world = liftIO $ B2.destroyWorld $ wWorldId world
 
-stepWorld' :: (IOE :> es) => World -> Float -> Int -> Eff es ()
-stepWorld' world timeStep subStepCount =
+worldStep' :: (IOE :> es) => World -> Float -> Int -> Eff es ()
+worldStep' world timeStep subStepCount =
     liftIO $ world_Step (wWorldId world) timeStep subStepCount
 
-isValidWorld' :: (IOE :> es) => World -> Eff es Bool
-isValidWorld' world = liftIO $ world_IsValid $ wWorldId world
+worldIsValid' :: (IOE :> es) => World -> Eff es Bool
+worldIsValid' world = liftIO $ world_IsValid $ wWorldId world
