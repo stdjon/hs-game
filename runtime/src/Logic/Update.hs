@@ -35,7 +35,7 @@ updateNK ::
 updateNK ctx cbs = do
     let texts = ["a", "b", "c", "d", "e"]
     let flags = NK_WINDOW_TITLE .|. NK_WINDOW_MOVABLE .|. NK_WINDOW_MINIMIZABLE
-    whenM (nkBegin ctx "Debug Console" (V4 50 50 1200 400) flags) $ do
+    whenM (nkBegin ctx "Debug Console" (V4 250 50 900 300) flags) $ do
         nkLayoutRowBegin ctx NK_STATIC 0 5
         nkLayoutRowPush ctx 0.1
         whenM (nkButtonText ctx "Test1") $ lcCallback1 cbs
@@ -45,7 +45,7 @@ updateNK ctx cbs = do
         v <- gets asLogicValue
         value <- nkPropertyI ctx "Int " 0 v 100 1 1
         when (value /= v) $ modify $ \as -> as {asLogicValue = value}
-        nkLayoutRowPush ctx 0.397
+        nkLayoutRowPush ctx 0.395
         nkTextWrap ctx ""
         nkLayoutRowPush ctx 0.1
         gets asPacketCount >>= textShow

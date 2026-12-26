@@ -34,7 +34,7 @@ import Effectful.Concurrent.STM (TChan, atomically, readTChan, writeTChan)
 import Effectful.Exception (finally)
 import Effectful.Prim.IORef (IORef, Prim, readIORef, runPrim, writeIORef)
 import Effectful.State.Static.Shared (State, gets, modify, runState)
-import Optics.Core ((.~), (<&>))
+import Optics.Core ((%), (.~), (<&>))
 import Options.Applicative
 import System.IO (BufferMode (..), hSetBuffering, stderr, stdout)
 
@@ -141,9 +141,20 @@ createPhysicsScene ::
 createPhysicsScene = do
     bodyDef <-
         defaultBodyDef
-            <&> (#position .~ B2.Pos 0 0)
-                . (#type .~ B2.StaticBody)
+            <&> (#position .~ B2.Pos 160 120)
+                . (#type .~ B2.DynamicBody)
     body <- gets asWorld >>= (`createBody` bodyDef)
-    box <- makeBox 100 100
-    shapeDef <- defaultShapeDef
+    box <- makeBox 20 20
+    shapeDef <-
+        defaultShapeDef
+            <&> (#material % #friction .~ 0.3)
+                . (#material % #restitution .~ 0.6)
     void $ createPolygonShape body shapeDef box
+    groundBodyDef <-
+        defaultBodyDef
+            <&> (#position .~ B2.Pos 0 600)
+                . (#type .~ B2.StaticBody)
+    groundBody <- gets asWorld >>= (`createBody` groundBodyDef)
+    groundBox <- makeBox 1200 10
+    groundShapeDef <- defaultShapeDef
+    void $ createPolygonShape groundBody groundShapeDef groundBox

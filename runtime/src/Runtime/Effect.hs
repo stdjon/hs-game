@@ -104,7 +104,7 @@ createAppState' opts = do
     forM mWinRndDM $ \(win, rnd, dm, conf) -> do
         evt <- createEventHolder
         (f, uf, ctx) <- createNK rnd
-        worldDef <- defaultWorldDef <&> #gravity .~ B2.Vec2 0 (-10)
+        worldDef <- defaultWorldDef <&> #gravity .~ B2.Vec2 0 10
         w <- createWorld worldDef
         db <- createDB_ $ cfgDatabasePath conf
         return $
