@@ -10,6 +10,7 @@ module Runtime.Effect where
 
 import DB.Effect
 import ECS.World
+import Logic.Init
 import Logic.Update
 import NK
 import Physics.Effect
@@ -202,9 +203,11 @@ createNK rnd = do
   where
     runFontEffect = runEff . runFontE
 
-logicCallbacks' :: (IOE :> es) => LogicCallbacks es
+logicCallbacks' ::
+    (IOE :> es, ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) =>
+    LogicCallbacks es
 logicCallbacks' =
     LogicCallbacks {
-        lcCallback1 = liftIO $ putStrLn "Click1!",
-        lcCallback2 = liftIO $ putStrLn "Click2!"
+        lcCallback1 = createPhysicsScene False,
+        lcCallback2 = liftIO $ putStrLn "Click!"
     }

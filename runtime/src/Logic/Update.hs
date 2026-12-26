@@ -38,9 +38,9 @@ updateNK ctx cbs = do
     whenM (nkBegin ctx "Debug Console" (V4 250 50 900 300) flags) $ do
         nkLayoutRowBegin ctx NK_STATIC 0 5
         nkLayoutRowPush ctx 0.1
-        whenM (nkButtonText ctx "Test1") $ lcCallback1 cbs
+        whenM (nkButtonText ctx "Boxes") $ lcCallback1 cbs
         nkLayoutRowPush ctx 0.1
-        whenM (nkButtonText ctx "Test2") $ lcCallback2 cbs
+        whenM (nkButtonText ctx "Test") $ lcCallback2 cbs
         nkLayoutRowPush ctx 0.2
         v <- gets asLogicValue
         value <- nkPropertyI ctx "Int " 0 v 100 1 1

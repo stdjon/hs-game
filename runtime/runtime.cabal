@@ -89,6 +89,7 @@ library
         DB.Effect,
         ECS.Components,
         ECS.World,
+        Logic.Init,
         Logic.Update,
         Physics.Body,
         Physics.Effect,
