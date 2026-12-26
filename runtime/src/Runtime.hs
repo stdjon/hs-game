@@ -26,6 +26,7 @@ import Apecs.Effectful (ECS, runECS)
 import qualified B2.MathTypes as B2
 import qualified B2.Types as B2
 import Control.Concurrent.MVar (takeMVar)
+import Control.Loop (forLoop)
 import Control.Monad (forM_, void, when)
 import Control.Monad.Extra (whenM)
 import Effectful
@@ -139,20 +140,21 @@ runPacketClient aliveRef tChanFromServer tChanToServer = do
 createPhysicsScene ::
     (ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) => Eff es ()
 createPhysicsScene = do
-    bodyDef <-
-        defaultBodyDef
-            <&> (#position .~ B2.Pos 160 120)
-                . (#type .~ B2.DynamicBody)
-    body <- gets asWorld >>= (`createBody` bodyDef)
-    box <- makeBox 20 20
-    shapeDef <-
-        defaultShapeDef
-            <&> (#material % #friction .~ 0.3)
-                . (#material % #restitution .~ 0.6)
-    void $ createPolygonShape body shapeDef box
+    forLoop 0 (< 16) (+ 1) $ \i -> do
+        bodyDef <-
+            defaultBodyDef
+                <&> (#position .~ B2.Pos (160 + i * 60) (120 + i))
+                    . (#type .~ B2.DynamicBody)
+        body <- gets asWorld >>= (`createBody` bodyDef)
+        box <- makeBox 20 20
+        shapeDef <-
+            defaultShapeDef
+                <&> (#material % #friction .~ 0.3)
+                    . (#material % #restitution .~ 0.5 + (0.0235 * i))
+        void $ createPolygonShape body shapeDef box
     groundBodyDef <-
         defaultBodyDef
-            <&> (#position .~ B2.Pos 0 600)
+            <&> (#position .~ B2.Pos 0 750)
                 . (#type .~ B2.StaticBody)
     groundBody <- gets asWorld >>= (`createBody` groundBodyDef)
     groundBox <- makeBox 1200 10

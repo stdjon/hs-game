@@ -86,8 +86,8 @@ renderUpdate = do
         w = w'
         h = h' - y
     void $ renderFillRect rnd (V4 x y w h)
-    renderShapes
     nkForeach ctx
+    renderShapes
     void $ renderPresent rnd
     k <- gets asFrameCount
     modify $ \as -> as {asFrameCount = k + 1}
