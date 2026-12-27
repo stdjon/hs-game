@@ -16,6 +16,7 @@ import SDL.Render
 import SDL.Video
 
 import Apecs.Effectful (ECS, cmapM_)
+import B2.Collision as B2
 import B2.MathTypes as B2
 import B2.Types as B2
 import Control.Monad (void, when)
@@ -26,34 +27,34 @@ import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V2 (..), V4 (..), (!*))
 import Optics.Core ((^.))
 
-convertVertices :: B2.Pos -> B2.Rot -> V.Vector B2.Vec2 -> V.Vector Point
-convertVertices pos rot verts = fmap convert verts
+convertVertices :: B2.Pos -> B2.Rot -> B2.Polygon -> V.Vector Point
+convertVertices pos rot poly =
+    V.generate (poly ^. #count) (\i -> convert $ (poly ^. #vertices) V.! i)
   where
-    convert v =
-        let v' = position v
-            v'' = rotation rot !* v'
-        in v'' + position pos
+    convert v = rotation rot !* vector v + vector pos
+    vector p = V2 (p ^. #x) (p ^. #y)
     rotation r =
         let c = (r ^. #c)
             s = (r ^. #s)
             r1 = V2 c (negate s)
             r2 = V2 s c
         in V2 r1 r2
-    position p = V2 (p ^. #x) (p ^. #y)
 
 renderShapes ::
     (ECS ECSWorld :> es, PhysicsE :> es, RenderE :> es, State AppState :> es) =>
     Eff es ()
 renderShapes = do
-    cmapM_ @ECSWorld $ \(BodyCmpt body, ShapeCmpt shape) -> do
-        type' <- shapeGetType shape
-        when (type' == B2.PolygonShape) $ do
+    cmapM_ @ECSWorld $ \(ShapeCmpt (shape, body)) -> do
+        btype <- bodyGetType body
+        let colour = if btype == B2.DynamicBody then V4 0 0 255 255 else V4 191 0 0 255
+        stype <- shapeGetType shape
+        when (stype == B2.PolygonShape) $ do
             pos <- bodyGetPosition body
             rot <- bodyGetRotation body
             rnd <- gets asRenderer
             poly <- shapeGetPolygon shape
-            let verts = convertVertices pos rot (poly ^. #vertices)
-            void $ renderConvexGeometry rnd verts (V4 0 0 255 255)
+            let verts = convertVertices pos rot poly
+            void $ renderConvexGeometry rnd verts colour
 
 windowWH :: (State AppState :> es, VideoE :> es) => Eff es (Float, Float)
 windowWH = do

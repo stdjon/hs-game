@@ -28,11 +28,12 @@ logicUpdate ::
 logicUpdate cbs timeStep subStepCount = do
     world <- gets asWorld
     worldStep world timeStep subStepCount
-    gets asNkContext >>= (`updateNK` cbs)
+    updateNK cbs
 
 updateNK ::
-    (NKE :> es, State AppState :> es) => NkContext -> LogicCallbacks es -> Eff es ()
-updateNK ctx cbs = do
+    (NKE :> es, State AppState :> es) => LogicCallbacks es -> Eff es ()
+updateNK cbs = do
+    ctx <- gets asNkContext
     let texts = ["a", "b", "c", "d", "e"]
     let flags = NK_WINDOW_TITLE .|. NK_WINDOW_MOVABLE .|. NK_WINDOW_MINIMIZABLE
     whenM (nkBegin ctx "Debug Console" (V4 250 50 900 300) flags) $ do
@@ -48,13 +49,13 @@ updateNK ctx cbs = do
         nkLayoutRowPush ctx 0.395
         nkTextWrap ctx ""
         nkLayoutRowPush ctx 0.1
-        gets asPacketCount >>= textShow
+        gets asPacketCount >>= (`textShow` ctx)
         nkLayoutRowPush ctx 0.1
-        gets asFrameCount >>= textShow
+        gets asFrameCount >>= (`textShow` ctx)
         nkLayoutRowEnd ctx
         forM_ texts $ \t -> do
             nkLayoutRowDynamic ctx 26 1
             nkTextWrap ctx t
     nkEnd ctx
   where
-    textShow value = nkText ctx (show value) NK_TEXT_CENTERED
+    textShow value ctx' = nkText ctx' (show value) NK_TEXT_CENTERED

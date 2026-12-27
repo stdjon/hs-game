@@ -49,6 +49,9 @@ destroyBody' body = do
 bodyIsValid' :: (IOE :> es) => Body -> Eff es Bool
 bodyIsValid' body = liftIO $ body_IsValid $ bBodyId body
 
+bodyGetType' :: (IOE :> es) => Body -> Eff es BodyType
+bodyGetType' body = liftIO $ body_GetType $ bBodyId body
+
 bodyGetPosition' :: (IOE :> es) => Body -> Eff es Pos
 bodyGetPosition' body = liftIO $ body_GetPosition $ bBodyId body
 

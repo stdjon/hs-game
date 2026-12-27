@@ -21,6 +21,7 @@ data Body = Body {
     deriving (Eq)
 
 data Shape = Shape {
+    sEntity :: Entity,
     sBody :: Body,
     sShapeId :: ShapeId
 }

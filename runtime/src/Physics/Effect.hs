@@ -19,6 +19,7 @@ import Physics.World
 
 import Apecs.Effectful (ECS)
 import qualified B2.Collision as B2
+import qualified B2.MathFunctions as B2
 import qualified B2.MathTypes as B2
 import qualified B2.Types as B2
 import Effectful
@@ -38,9 +39,11 @@ data PhysicsE :: Effect where
     CreateBody :: World -> B2.BodyDef -> PhysicsE m Body
     DestroyBody :: Body -> PhysicsE m ()
     BodyIsValid :: Body -> PhysicsE m Bool
+    BodyGetType :: Body -> PhysicsE m B2.BodyType
     BodyGetPosition :: Body -> PhysicsE m B2.Pos
     BodyGetRotation :: Body -> PhysicsE m B2.Rot
     MakeBox :: Float -> Float -> PhysicsE m B2.Polygon
+    MakeOffsetBox :: Float -> Float -> B2.Vec2 -> B2.Rot -> PhysicsE m B2.Polygon
     DefaultShapeDef :: PhysicsE m B2.ShapeDef
     CreateCapsuleShape :: Body -> B2.ShapeDef -> B2.Capsule -> PhysicsE m Shape
     CreateCircleShape :: Body -> B2.ShapeDef -> B2.Circle -> PhysicsE m Shape
@@ -57,6 +60,7 @@ data PhysicsE :: Effect where
     CreatePogoJoint :: World -> B2.PogoJointDef -> PhysicsE m Joint
     DestroyJoint :: Joint -> PhysicsE m ()
     JointIsValid :: Joint -> PhysicsE m Bool
+    MakeRot :: Float -> PhysicsE m B2.Rot
 
 makeEffect ''PhysicsE
 
@@ -72,9 +76,11 @@ runPhysicsE = interpret $ \env -> \case
     CreateBody w d -> localSeqUnlift env $ const (createBody' w d)
     DestroyBody i -> localSeqUnlift env $ const (destroyBody' i)
     BodyIsValid i -> localSeqUnlift env $ const (bodyIsValid' i)
+    BodyGetType i -> localSeqUnlift env $ const (bodyGetType' i)
     BodyGetPosition i -> localSeqUnlift env $ const (bodyGetPosition' i)
     BodyGetRotation i -> localSeqUnlift env $ const (bodyGetRotation' i)
     MakeBox hw hh -> localSeqUnlift env $ const (makeBox' hw hh)
+    MakeOffsetBox hw hh p r -> localSeqUnlift env $ const (makeOffsetBox' hw hh p r)
     DefaultShapeDef -> localSeqUnlift env $ const defaultShapeDef'
     CreateCapsuleShape b d c -> localSeqUnlift env $ const (createCapsuleShape' b d c)
     CreateCircleShape b d c -> localSeqUnlift env $ const (createCircleShape' b d c)
@@ -91,5 +97,6 @@ runPhysicsE = interpret $ \env -> \case
     CreatePogoJoint w d -> localSeqUnlift env $ const (createPogoJoint' w d)
     DestroyJoint i -> localSeqUnlift env $ const (destroyJoint' i)
     JointIsValid i -> localSeqUnlift env $ const (jointIsValid' i)
+    MakeRot r -> localSeqUnlift env $ const (liftIO $ B2.makeRot r)
 
 --

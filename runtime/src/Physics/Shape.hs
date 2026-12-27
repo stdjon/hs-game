@@ -8,10 +8,11 @@ import ECS.Components
 import ECS.World
 import Physics.Types
 
-import Apecs.Effectful (ECS, set)
+import Apecs.Effectful (ECS, newEntity, set)
 import B2.Box2D as B2
 import B2.Collision as B2
 import B2.Id as B2
+import B2.MathTypes as B2
 import B2.Types as B2
 import qualified Data.Map as M
 import Effectful
@@ -21,18 +22,23 @@ createShape_ ::
     (IOE :> es, ECS ECSWorld :> es, Prim :> es) => Body -> ShapeId -> Eff es Shape
 createShape_ body shapeId = do
     let mapRef = bShapes body
+    entity <- newEntity @ECSWorld ()
     let shape =
             Shape {
+                sEntity = entity,
                 sBody = body,
                 sShapeId = shapeId
             }
     map' <- readIORef mapRef
-    set @ECSWorld (bEntity body) (ShapeCmpt shape)
+    set @ECSWorld entity (ShapeCmpt (shape, body))
     writeIORef mapRef $ M.insert shapeId shape map'
     return shape
 
 makeBox' :: (IOE :> es) => Float -> Float -> Eff es Polygon
 makeBox' hw hh = liftIO $ B2.makeBox hw hh
+
+makeOffsetBox' :: (IOE :> es) => Float -> Float -> Vec2 -> Rot -> Eff es Polygon
+makeOffsetBox' hw hh pos rot = liftIO $ B2.makeOffsetBox hw hh pos rot
 
 defaultShapeDef' :: (IOE :> es) => Eff es ShapeDef
 defaultShapeDef' = liftIO B2.defaultShapeDef
