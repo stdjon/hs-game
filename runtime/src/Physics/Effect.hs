@@ -62,6 +62,7 @@ data PhysicsE :: Effect where
     DestroyJoint :: Joint -> PhysicsE m ()
     JointIsValid :: Joint -> PhysicsE m Bool
     MakeRot :: Float -> PhysicsE m B2.Rot
+    RotateVector :: B2.Rot -> B2.Vec2 -> PhysicsE m B2.Vec2
 
 makeEffect ''PhysicsE
 
@@ -100,5 +101,6 @@ runPhysicsE = interpret $ \env -> \case
     DestroyJoint i -> localSeqUnlift env $ const (destroyJoint' i)
     JointIsValid i -> localSeqUnlift env $ const (jointIsValid' i)
     MakeRot r -> localSeqUnlift env $ const (liftIO $ B2.makeRot r)
+    RotateVector q v -> localSeqUnlift env $ const (liftIO $ B2.rotateVector q v)
 
 --

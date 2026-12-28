@@ -28,11 +28,9 @@ import Effectful.State.Static.Shared (State, gets, modify)
 import Linear (V2 (..), V4 (..), (!*))
 import Optics.Core ((^.))
 
-convertVertices :: B2.Pos -> B2.Rot -> B2.Polygon -> V.Vector Point
-convertVertices pos rot poly =
-    V.generate (poly ^. #count) (\i -> convert $ (poly ^. #vertices) V.! i)
+convertVertex :: B2.Pos -> B2.Rot -> B2.Vec2 -> Point
+convertVertex pos rot v = rotation rot !* vector v + vector pos
   where
-    convert v = rotation rot !* vector v + vector pos
     vector p = V2 (p ^. #x) (p ^. #y)
     rotation r =
         let c = (r ^. #c)
@@ -40,6 +38,12 @@ convertVertices pos rot poly =
             r1 = V2 c (negate s)
             r2 = V2 s c
         in V2 r1 r2
+
+convertVertices :: B2.Pos -> B2.Rot -> B2.Polygon -> V.Vector Point
+convertVertices pos rot poly =
+    V.generate
+        (poly ^. #count)
+        (\i -> convertVertex pos rot $ (poly ^. #vertices) V.! i)
 
 renderShapes ::
     ( ECS ECSWorld :> es,
@@ -60,8 +64,9 @@ renderShapes = do
         case stype of
             B2.CircleShape -> do
                 circle <- shapeGetCircle shape
-                let radius = circle ^. #radius
-                    pos' = V2 (pos ^. #x) (pos ^. #y)
+                let centre = circle ^. #center
+                    radius = circle ^. #radius
+                    pos' = convertVertex pos rot centre
                 void $ filledCircleColour rnd pos' radius colour
             B2.PolygonShape -> do
                 poly <- shapeGetPolygon shape

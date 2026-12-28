@@ -1,5 +1,6 @@
 {-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE OverloadedLabels #-}
+{-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE TypeOperators #-}
 
 module Logic.Init where
@@ -17,6 +18,34 @@ import Control.Monad (void, when)
 import Effectful
 import Effectful.State.Static.Shared (State, gets)
 import Optics.Core ((%), (.~), (<&>))
+
+pattern PI :: Float
+pattern PI = 3.141592653589793
+
+createCustomShape ::
+    (ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) => Eff es ()
+createCustomShape = do
+    world <- gets asWorld
+    ang1 <- makeRot (PI * 2 / 3)
+    ang2 <- makeRot (PI * 4 / 3)
+    let vec0 = B2.Vec2 0 (-20)
+    vec1 <- rotateVector ang1 vec0
+    vec2 <- rotateVector ang2 vec0
+    bodyDef <-
+        defaultBodyDef
+            <&> (#position .~ B2.Pos 800 200)
+                . (#type .~ B2.DynamicBody)
+    body <- createBody world bodyDef
+    let circle0 = B2.Circle vec0 10
+        circle1 = B2.Circle vec1 10
+        circle2 = B2.Circle vec2 10
+    shapeDef <-
+        defaultShapeDef
+            <&> (#material % #friction .~ 0.1)
+                . (#material % #restitution .~ 0.85)
+    void $ createCircleShape body shapeDef circle0
+    void $ createCircleShape body shapeDef circle1
+    void $ createCircleShape body shapeDef circle2
 
 createPhysicsScene ::
     (ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) => Bool -> Eff es ()
@@ -60,3 +89,4 @@ createPhysicsScene initial = do
                 . (#material % #friction .~ 0.1)
                 . (#material % #restitution .~ 0.95)
     void $ createCircleShape circleBody circleShapeDef circle
+    createCustomShape
