@@ -8,7 +8,7 @@ import ECS.Components
 import ECS.World
 import Physics.Types
 
-import Apecs.Effectful (ECS, newEntity, set)
+import Apecs.Effectful (ECS, destroy, newEntity, set)
 import B2.Box2D as B2
 import B2.Collision as B2
 import B2.Id as B2
@@ -64,11 +64,13 @@ createPolygonShape' body def poly = do
     shapeId <- liftIO $ B2.createPolygonShape (bBodyId body) def poly
     createShape_ body shapeId
 
-destroyShape' :: (IOE :> es, Prim :> es) => Shape -> Bool -> Eff es ()
+destroyShape' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) => Shape -> Bool -> Eff es ()
 destroyShape' shape updateBodyMass = do
     let mapRef = bShapes $ sBody shape
         shapeId = sShapeId shape
     map' <- readIORef mapRef
+    destroy @ShapeCmpt @ECSWorld $ sEntity shape
     writeIORef mapRef $ M.delete shapeId map'
     liftIO $ B2.destroyShape (sShapeId shape) updateBodyMass
 
@@ -77,6 +79,9 @@ shapeIsValid' shape = liftIO $ shape_IsValid $ sShapeId shape
 
 shapeGetType' :: (IOE :> es) => Shape -> Eff es ShapeType
 shapeGetType' shape = liftIO $ shape_GetType $ sShapeId shape
+
+shapeGetCircle' :: (IOE :> es) => Shape -> Eff es Circle
+shapeGetCircle' shape = liftIO $ shape_GetCircle $ sShapeId shape
 
 shapeGetPolygon' :: (IOE :> es) => Shape -> Eff es Polygon
 shapeGetPolygon' shape = liftIO $ shape_GetPolygon $ sShapeId shape

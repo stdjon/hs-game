@@ -51,6 +51,7 @@ data PhysicsE :: Effect where
     DestroyShape :: Shape -> Bool -> PhysicsE m ()
     ShapeIsValid :: Shape -> PhysicsE m Bool
     ShapeGetType :: Shape -> PhysicsE m B2.ShapeType
+    ShapeGetCircle :: Shape -> PhysicsE m B2.Circle
     ShapeGetPolygon :: Shape -> PhysicsE m B2.Polygon
     DefaultDistanceJointDef :: PhysicsE m B2.DistanceJointDef
     CreateDistanceJoint :: World -> B2.DistanceJointDef -> PhysicsE m Joint
@@ -88,6 +89,7 @@ runPhysicsE = interpret $ \env -> \case
     DestroyShape i b -> localSeqUnlift env $ const (destroyShape' i b)
     ShapeIsValid i -> localSeqUnlift env $ const (shapeIsValid' i)
     ShapeGetType i -> localSeqUnlift env $ const (shapeGetType' i)
+    ShapeGetCircle i -> localSeqUnlift env $ const (shapeGetCircle' i)
     ShapeGetPolygon i -> localSeqUnlift env $ const (shapeGetPolygon' i)
     DefaultDistanceJointDef -> localSeqUnlift env $ const defaultDistanceJointDef'
     CreateDistanceJoint w d -> localSeqUnlift env $ const (createDistanceJoint' w d)

@@ -6,6 +6,7 @@ import qualified Data.Map as M
 import Effectful.Prim.IORef (IORef)
 
 data World = World {
+    wEntity :: Entity,
     wWorldId :: WorldId,
     wBodies :: IORef (M.Map BodyId Body),
     wJoints :: IORef (M.Map JointId Joint)

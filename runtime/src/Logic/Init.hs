@@ -9,6 +9,7 @@ import Physics.Effect
 import Runtime.AppState
 
 import Apecs.Effectful (ECS)
+import qualified B2.Collision as B2
 import qualified B2.MathTypes as B2
 import qualified B2.Types as B2
 import Control.Loop (forLoop)
@@ -47,3 +48,15 @@ createPhysicsScene initial = do
                 <&> (#material % #friction .~ 0.3)
                     . (#material % #restitution .~ 0.5 + (0.03 * i))
         void $ createPolygonShape body shapeDef box
+    circleBodyDef <-
+        defaultBodyDef
+            <&> (#position .~ B2.Pos 170 240)
+                . (#type .~ B2.DynamicBody)
+    circleBody <- createBody world circleBodyDef
+    let circle = B2.Circle (B2.Vec2 0 0) 20
+    circleShapeDef <-
+        defaultShapeDef
+            <&> (#density .~ 0.5)
+                . (#material % #friction .~ 0.1)
+                . (#material % #restitution .~ 0.95)
+    void $ createCircleShape circleBody circleShapeDef circle

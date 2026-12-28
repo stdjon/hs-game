@@ -21,6 +21,7 @@ import Runtime.Events
 import Runtime.Options
 import SDL.Events
 import SDL.Font
+import SDL.Gfx.Primitives
 import SDL.Render
 import SDL.Video
 
@@ -78,6 +79,7 @@ runAppStateE ::
       FontE :> es,
       NKE :> es,
       PhysicsE :> es,
+      PrimitivesE :> es,
       RenderE :> es,
       State AppState :> es,
       VideoE :> es
@@ -156,6 +158,7 @@ updateAppState' ::
       EventsE :> es,
       NKE :> es,
       PhysicsE :> es,
+      PrimitivesE :> es,
       RenderE :> es,
       State AppState :> es,
       VideoE :> es

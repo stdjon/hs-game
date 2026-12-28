@@ -8,4 +8,4 @@ import ECS.Components
 
 import Apecs.Effectful
 
-makeWorld "ECSWorld" [''BodyCmpt, ''JointCmpt, ''ShapeCmpt]
+makeWorld "ECSWorld" [''BodyCmpt, ''JointCmpt, ''ShapeCmpt, ''WorldCmpt]

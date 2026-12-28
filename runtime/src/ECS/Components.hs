@@ -14,3 +14,6 @@ instance Component JointCmpt where type Storage JointCmpt = Map JointCmpt
 
 newtype ShapeCmpt = ShapeCmpt (Shape, Body) deriving (Eq)
 instance Component ShapeCmpt where type Storage ShapeCmpt = Map ShapeCmpt
+
+newtype WorldCmpt = WorldCmpt (World) deriving (Eq)
+instance Component WorldCmpt where type Storage WorldCmpt = Unique WorldCmpt

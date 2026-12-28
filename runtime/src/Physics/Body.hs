@@ -8,7 +8,7 @@ import ECS.Components
 import ECS.World
 import Physics.Types
 
-import Apecs.Effectful (ECS, newEntity, set)
+import Apecs.Effectful (ECS, destroy, newEntity, set)
 import B2.Box2D as B2
 import B2.MathTypes as B2
 import B2.Types as B2
@@ -38,11 +38,13 @@ createBody' world def = do
     writeIORef mapRef $ M.insert bodyId body map'
     return body
 
-destroyBody' :: (IOE :> es, Prim :> es) => Body -> Eff es ()
+destroyBody' :: (IOE :> es, ECS ECSWorld :> es, Prim :> es) => Body -> Eff es ()
 destroyBody' body = do
+    writeIORef (bShapes body) M.empty
     let mapRef = wBodies $ bWorld body
         bodyId = bBodyId body
     map' <- readIORef mapRef
+    destroy @BodyCmpt @ECSWorld $ bEntity body
     writeIORef mapRef $ M.delete bodyId map'
     liftIO $ B2.destroyBody bodyId
 

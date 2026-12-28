@@ -12,6 +12,7 @@ import NK
 import Physics.Effect
 import Runtime.AppState
 import SDL.Font
+import SDL.Gfx.Primitives
 import SDL.Render
 import SDL.Video
 
@@ -19,7 +20,7 @@ import Apecs.Effectful (ECS, cmapM_)
 import B2.Collision as B2
 import B2.MathTypes as B2
 import B2.Types as B2
-import Control.Monad (void, when)
+import Control.Monad (void)
 import Data.Bits ((.&.), (.>>.))
 import qualified Data.Vector as V
 import Effectful
@@ -41,20 +42,32 @@ convertVertices pos rot poly =
         in V2 r1 r2
 
 renderShapes ::
-    (ECS ECSWorld :> es, PhysicsE :> es, RenderE :> es, State AppState :> es) =>
+    ( ECS ECSWorld :> es,
+      PhysicsE :> es,
+      PrimitivesE :> es,
+      RenderE :> es,
+      State AppState :> es
+    ) =>
     Eff es ()
 renderShapes = do
     cmapM_ @ECSWorld $ \(ShapeCmpt (shape, body)) -> do
         btype <- bodyGetType body
         let colour = if btype == B2.DynamicBody then V4 0 0 255 255 else V4 191 0 0 255
         stype <- shapeGetType shape
-        when (stype == B2.PolygonShape) $ do
-            pos <- bodyGetPosition body
-            rot <- bodyGetRotation body
-            rnd <- gets asRenderer
-            poly <- shapeGetPolygon shape
-            let verts = convertVertices pos rot poly
-            void $ renderConvexGeometry rnd verts colour
+        rnd <- gets asRenderer
+        pos <- bodyGetPosition body
+        rot <- bodyGetRotation body
+        case stype of
+            B2.CircleShape -> do
+                circle <- shapeGetCircle shape
+                let radius = circle ^. #radius
+                    pos' = V2 (pos ^. #x) (pos ^. #y)
+                void $ filledCircleColour rnd pos' radius colour
+            B2.PolygonShape -> do
+                poly <- shapeGetPolygon shape
+                let verts = convertVertices pos rot poly
+                void $ renderConvexGeometry rnd verts colour
+            _ -> return ()
 
 windowWH :: (State AppState :> es, VideoE :> es) => Eff es (Float, Float)
 windowWH = do
@@ -70,6 +83,7 @@ renderUpdate ::
     ( ECS ECSWorld :> es,
       NKE :> es,
       PhysicsE :> es,
+      PrimitivesE :> es,
       RenderE :> es,
       State AppState :> es,
       VideoE :> es

@@ -8,7 +8,7 @@ import ECS.Components
 import ECS.World
 import Physics.Types
 
-import Apecs.Effectful (ECS, newEntity, set)
+import Apecs.Effectful (ECS, destroy, newEntity, set)
 import B2.Box2D as B2
 import B2.Id as B2
 import B2.Types as B2
@@ -62,11 +62,13 @@ createPogoJoint' world def = do
     jointId <- liftIO $ B2.createPogoJoint (wWorldId world) def
     createJoint_ world jointId
 
-destroyJoint' :: (IOE :> es, Prim :> es) => Joint -> Eff es ()
+destroyJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) => Joint -> Eff es ()
 destroyJoint' joint = do
     let mapRef = wJoints $ jWorld joint
         jointId = jJointId joint
     map' <- readIORef mapRef
+    destroy @JointCmpt @ECSWorld $ jEntity joint
     writeIORef mapRef $ M.delete jointId map'
     liftIO $ B2.destroyJoint jointId
 

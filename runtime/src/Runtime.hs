@@ -16,6 +16,7 @@ import Runtime.Options
 import SDL.Events
 import SDL.Font
 import SDL.Gamepad
+import SDL.Gfx.Primitives
 import SDL.Init
 import SDL.Render
 import SDL.Video
@@ -50,6 +51,7 @@ runInitialEffects ::
           GamepadE,
           NKE,
           DBE,
+          PrimitivesE,
           FontE,
           InitE,
           Prim,
@@ -64,6 +66,7 @@ runInitialEffects =
         . runPrim
         . runInitE
         . runFontE
+        . runPrimitivesE
         . runDBE
         . runNKE
         . runGamepadE
