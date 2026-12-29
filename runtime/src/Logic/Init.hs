@@ -7,6 +7,7 @@ module Logic.Init where
 
 import ECS.World
 import Physics.Effect
+import Physics.Types
 import Runtime.AppState
 
 import Apecs.Effectful (ECS)
@@ -46,6 +47,44 @@ createCustomShape = do
     void $ createCircleShape body shapeDef circle0
     void $ createCircleShape body shapeDef circle1
     void $ createCircleShape body shapeDef circle2
+
+createCustomBody ::
+    (ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) => Eff es ()
+createCustomBody = do
+    world <- gets asWorld
+    let circle = B2.Circle (B2.Vec2 0 0) 15
+    shapeDef <-
+        defaultShapeDef
+            <&> (#material % #friction .~ 0.1)
+                . (#material % #restitution .~ 0.85)
+    body1Def <- bodyDef 625 200
+    body1 <- createBody world body1Def
+    void $ createCircleShape body1 shapeDef circle
+    body2Def <- bodyDef 650 210
+    body2 <- createBody world body2Def
+    void $ createCircleShape body2 shapeDef circle
+    body3Def <- bodyDef 675 200
+    body3 <- createBody world body3Def
+    void $ createCircleShape body3 shapeDef circle
+    joint1Def <- distanceJointDef body1 body2
+    void $ createDistanceJoint world joint1Def
+    joint2Def <- distanceJointDef body2 body3
+    void $ createDistanceJoint world joint2Def
+    joint3Def <- distanceJointDef body3 body1
+    void $ createDistanceJoint world joint3Def
+  where
+    bodyDef x y =
+        defaultBodyDef
+            <&> (#position .~ B2.Pos x y)
+                . (#type .~ B2.DynamicBody)
+    distanceJointDef bodyA bodyB = 
+        defaultDistanceJointDef
+            <&> (#base % #bodyIdA .~ bBodyId bodyA)
+                . (#base % #bodyIdB .~ bBodyId bodyB)
+                . (#length .~ 40)
+                . (#enableSpring .~ True)
+                . (#hertz .~ 2)
+                . (#dampingRatio .~ 0.0125)
 
 createPhysicsScene ::
     (ECS ECSWorld :> es, PhysicsE :> es, State AppState :> es) => Bool -> Eff es ()
@@ -90,3 +129,4 @@ createPhysicsScene initial = do
                 . (#material % #restitution .~ 0.95)
     void $ createCircleShape circleBody circleShapeDef circle
     createCustomShape
+    createCustomBody
