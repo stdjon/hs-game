@@ -42,6 +42,26 @@ createDistanceJoint' world def = do
     jointId <- liftIO $ B2.createDistanceJoint (wWorldId world) def
     createJoint_ world jointId
 
+defaultFilterJointDef' :: (IOE :> es) => Eff es FilterJointDef
+defaultFilterJointDef' = liftIO B2.defaultFilterJointDef
+
+createFilterJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> FilterJointDef -> Eff es Joint
+createFilterJoint' world def = do
+    jointId <- liftIO $ B2.createFilterJoint (wWorldId world) def
+    createJoint_ world jointId
+
+defaultMotorJointDef' :: (IOE :> es) => Eff es MotorJointDef
+defaultMotorJointDef' = liftIO B2.defaultMotorJointDef
+
+createMotorJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> MotorJointDef -> Eff es Joint
+createMotorJoint' world def = do
+    jointId <- liftIO $ B2.createMotorJoint (wWorldId world) def
+    createJoint_ world jointId
+
 defaultMoverJointDef' :: (IOE :> es) => Eff es MoverJointDef
 defaultMoverJointDef' = liftIO B2.defaultMoverJointDef
 
@@ -60,6 +80,46 @@ createPogoJoint' ::
     World -> PogoJointDef -> Eff es Joint
 createPogoJoint' world def = do
     jointId <- liftIO $ B2.createPogoJoint (wWorldId world) def
+    createJoint_ world jointId
+
+defaultPrismaticJointDef' :: (IOE :> es) => Eff es PrismaticJointDef
+defaultPrismaticJointDef' = liftIO B2.defaultPrismaticJointDef
+
+createPrismaticJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> PrismaticJointDef -> Eff es Joint
+createPrismaticJoint' world def = do
+    jointId <- liftIO $ B2.createPrismaticJoint (wWorldId world) def
+    createJoint_ world jointId
+
+defaultRevoluteJointDef' :: (IOE :> es) => Eff es RevoluteJointDef
+defaultRevoluteJointDef' = liftIO B2.defaultRevoluteJointDef
+
+createRevoluteJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> RevoluteJointDef -> Eff es Joint
+createRevoluteJoint' world def = do
+    jointId <- liftIO $ B2.createRevoluteJoint (wWorldId world) def
+    createJoint_ world jointId
+
+defaultWeldJointDef' :: (IOE :> es) => Eff es WeldJointDef
+defaultWeldJointDef' = liftIO B2.defaultWeldJointDef
+
+createWeldJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> WeldJointDef -> Eff es Joint
+createWeldJoint' world def = do
+    jointId <- liftIO $ B2.createWeldJoint (wWorldId world) def
+    createJoint_ world jointId
+
+defaultWheelJointDef' :: (IOE :> es) => Eff es WheelJointDef
+defaultWheelJointDef' = liftIO B2.defaultWheelJointDef
+
+createWheelJoint' ::
+    (IOE :> es, ECS ECSWorld :> es, Prim :> es) =>
+    World -> WheelJointDef -> Eff es Joint
+createWheelJoint' world def = do
+    jointId <- liftIO $ B2.createWheelJoint (wWorldId world) def
     createJoint_ world jointId
 
 destroyJoint' ::

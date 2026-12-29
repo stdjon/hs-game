@@ -55,10 +55,22 @@ data PhysicsE :: Effect where
     ShapeGetPolygon :: Shape -> PhysicsE m B2.Polygon
     DefaultDistanceJointDef :: PhysicsE m B2.DistanceJointDef
     CreateDistanceJoint :: World -> B2.DistanceJointDef -> PhysicsE m Joint
+    DefaultFilterJointDef :: PhysicsE m B2.FilterJointDef
+    CreateFilterJoint :: World -> B2.FilterJointDef -> PhysicsE m Joint
+    DefaultMotorJointDef :: PhysicsE m B2.MotorJointDef
+    CreateMotorJoint :: World -> B2.MotorJointDef -> PhysicsE m Joint
     DefaultMoverJointDef :: PhysicsE m B2.MoverJointDef
     CreateMoverJoint :: World -> B2.MoverJointDef -> PhysicsE m Joint
     DefaultPogoJointDef :: PhysicsE m B2.PogoJointDef
     CreatePogoJoint :: World -> B2.PogoJointDef -> PhysicsE m Joint
+    DefaultPrismaticJointDef :: PhysicsE m B2.PrismaticJointDef
+    CreatePrismaticJoint :: World -> B2.PrismaticJointDef -> PhysicsE m Joint
+    DefaultRevoluteJointDef :: PhysicsE m B2.RevoluteJointDef
+    CreateRevoluteJoint :: World -> B2.RevoluteJointDef -> PhysicsE m Joint
+    DefaultWeldJointDef :: PhysicsE m B2.WeldJointDef
+    CreateWeldJoint :: World -> B2.WeldJointDef -> PhysicsE m Joint
+    DefaultWheelJointDef :: PhysicsE m B2.WheelJointDef
+    CreateWheelJoint :: World -> B2.WheelJointDef -> PhysicsE m Joint
     DestroyJoint :: Joint -> PhysicsE m ()
     JointIsValid :: Joint -> PhysicsE m Bool
     MakeRot :: Float -> PhysicsE m B2.Rot
@@ -94,10 +106,22 @@ runPhysicsE = interpret $ \env -> \case
     ShapeGetPolygon i -> localSeqUnlift env $ const (shapeGetPolygon' i)
     DefaultDistanceJointDef -> localSeqUnlift env $ const defaultDistanceJointDef'
     CreateDistanceJoint w d -> localSeqUnlift env $ const (createDistanceJoint' w d)
+    DefaultFilterJointDef -> localSeqUnlift env $ const defaultFilterJointDef'
+    CreateFilterJoint w d -> localSeqUnlift env $ const (createFilterJoint' w d)
+    DefaultMotorJointDef -> localSeqUnlift env $ const defaultMotorJointDef'
+    CreateMotorJoint w d -> localSeqUnlift env $ const (createMotorJoint' w d)
     DefaultMoverJointDef -> localSeqUnlift env $ const defaultMoverJointDef'
     CreateMoverJoint w d -> localSeqUnlift env $ const (createMoverJoint' w d)
     DefaultPogoJointDef -> localSeqUnlift env $ const defaultPogoJointDef'
     CreatePogoJoint w d -> localSeqUnlift env $ const (createPogoJoint' w d)
+    DefaultPrismaticJointDef -> localSeqUnlift env $ const defaultPrismaticJointDef'
+    CreatePrismaticJoint w d -> localSeqUnlift env $ const (createPrismaticJoint' w d)
+    DefaultRevoluteJointDef -> localSeqUnlift env $ const defaultRevoluteJointDef'
+    CreateRevoluteJoint w d -> localSeqUnlift env $ const (createRevoluteJoint' w d)
+    DefaultWeldJointDef -> localSeqUnlift env $ const defaultWeldJointDef'
+    CreateWeldJoint w d -> localSeqUnlift env $ const (createWeldJoint' w d)
+    DefaultWheelJointDef -> localSeqUnlift env $ const defaultWheelJointDef'
+    CreateWheelJoint w d -> localSeqUnlift env $ const (createWheelJoint' w d)
     DestroyJoint i -> localSeqUnlift env $ const (destroyJoint' i)
     JointIsValid i -> localSeqUnlift env $ const (jointIsValid' i)
     MakeRot r -> localSeqUnlift env $ const (liftIO $ B2.makeRot r)
