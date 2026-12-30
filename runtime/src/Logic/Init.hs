@@ -77,7 +77,7 @@ createCustomBody = do
         defaultBodyDef
             <&> (#position .~ B2.Pos x y)
                 . (#type .~ B2.DynamicBody)
-    distanceJointDef bodyA bodyB = 
+    distanceJointDef bodyA bodyB =
         defaultDistanceJointDef
             <&> (#base % #bodyIdA .~ bBodyId bodyA)
                 . (#base % #bodyIdB .~ bBodyId bodyB)
