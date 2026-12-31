@@ -83,28 +83,31 @@ instance ToYAML GameDef where
 
 --
 
-byteStringToGameDef :: ByteString -> Either String GameDef
+type DecodeGameDef = ByteString -> Either String GameDef
+type EncodeGameDef = GameDef -> ByteString
+
+byteStringToGameDef :: DecodeGameDef
 byteStringToGameDef = P.decode
 
-gameDefToByteString :: GameDef -> ByteString
+gameDefToByteString :: EncodeGameDef
 gameDefToByteString = P.encode
 
-yamlToGameDef :: ByteString -> Either String GameDef
+yamlToGameDef :: DecodeGameDef
 yamlToGameDef bs =
     let lbs = B.fromStrict bs
-    in case decode1 lbs of
-        Left (loc, err) -> Left $ prettyPosWithSource loc lbs err
-        Right gameDef -> Right $ gameDef
+    in either
+        (\(loc, err) -> Left $ prettyPosWithSource loc lbs err)
+        (Right . id)
+        (decode1 lbs)
 
-gameDefToYAML :: GameDef -> ByteString
+gameDefToYAML :: EncodeGameDef
 gameDefToYAML = B.toStrict . encode1
 
 myReadFile :: FilePath -> IO (Maybe ByteString)
 myReadFile p = catch (Just <$> B.readFile p) $ do
     \e -> if isDoesNotExistError e then return Nothing else ioError e
 
-readGameDef ::
-    (ByteString -> Either String GameDef) -> FilePath -> IO (Maybe GameDef)
+readGameDef :: DecodeGameDef -> FilePath -> IO (Maybe GameDef)
 readGameDef f path = do
     mFile <- myReadFile path
     case mFile of
@@ -116,7 +119,7 @@ readGameDef f path = do
                 Right gameDef -> return $ Just gameDef
         Nothing -> return Nothing
 
-writeGameDef :: (GameDef -> ByteString) -> GameDef -> FilePath -> IO ()
+writeGameDef :: EncodeGameDef -> GameDef -> FilePath -> IO ()
 writeGameDef f gameDef path = B.writeFile path $ f gameDef
 
 --
