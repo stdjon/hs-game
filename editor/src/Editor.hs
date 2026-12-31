@@ -11,6 +11,7 @@ import Editor.Windows.ControlWindow
 import Editor.Windows.DBWindow
 import Editor.Windows.LogWindow
 import Editor.Windows.ValueWindow
+import Persist.Bin
 import TCP.Packet
 import TCP.Server
 
@@ -114,6 +115,7 @@ runEditor = do
 
 runEditor' :: Options -> IO ()
 runEditor' opts = do
+    persistTest
     initializeAll
     mAppState <- createAppState opts guiLog
     forM_ mAppState $ \appState ->
@@ -251,3 +253,16 @@ mainLoop window font = unlessM gotQuitEvent $ do
 
     isQuit event =
         eventPayload event == QuitEvent
+
+persistTest :: IO ()
+persistTest = do
+    mGameDef <- readGameDefYAML "assets/GameDef.yaml"
+    case mGameDef of
+        Just gameDef -> do
+            writeGameDefBS gameDef "assets/GameDef.bin"
+            mGameDef' <- readGameDefBS "assets/GameDef.bin"
+            case mGameDef' of
+                Just gameDef' -> do
+                    writeGameDefYAML gameDef' "assets/GameDef_.yaml"
+                Nothing -> return ()
+        Nothing -> return ()

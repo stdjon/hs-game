@@ -61,11 +61,15 @@ common depends
         bytestring ^>= 0.12.2.0,
         monad-logger ^>= 0.3.42,
         mtl ^>= 2.3.1,
+        persist ^>= 1.0.0.0,
         persistent ^>= 2.18.1.0,
         persistent-sqlite ^>= 2.13.3.1,
         network ^>= 3.2.12.0,
         network-simple ^>= 0.4.5,
+        optics-core ^>= 0.4.2,
+        optics-th ^>= 0.4.1,
         resource-pool ^>= 0.5.1.0,
+        template-haskell ^>= 2.22.0.0,
         text ^>= 2.1.4,
         unliftio-core ^>= 0.2.1.0,
 
@@ -77,11 +81,13 @@ library
     exposed-modules:
         DB.Database,
         DB.Schema,
+        Persist.Bin,
         Share.Configuration,
         TCP.Packet,
 
     -- Modules included in this library but not exported.
-    -- other-modules:
+    other-modules:
+        Persist.Internal,
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
