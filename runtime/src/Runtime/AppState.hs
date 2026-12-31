@@ -11,6 +11,7 @@ import SDL.Video
 
 data AppState = AppState {
     asConfiguration :: Configuration,
+    asGameDef :: GameDef,
     asWindow :: Window,
     asRenderer :: Renderer,
     asDisplayMode :: DisplayMode,

@@ -26,12 +26,15 @@ import SDL.Render
 import SDL.Video
 
 import Apecs.Effectful (ECS)
-import B2.MathTypes as B2
+import qualified B2.MathTypes as B2
+import qualified B2.Types as B2
 import Control.Monad.Extra
+import qualified Data.Text as T
 import Effectful
 import Effectful.Dispatch.Dynamic
 import Effectful.State.Static.Shared (State, get, gets)
-import Optics.Core ((.~), (<&>))
+import GHC.Float (double2Float)
+import Optics.Core ((%), (.~), (<&>), (^.))
 
 --
 
@@ -91,6 +94,12 @@ runAppStateE = interpret $ \env -> \case
 
 --
 
+createWorldDef :: (PhysicsE :> es) => GameDef -> Eff es B2.WorldDef
+createWorldDef gameDef = do
+    let g = gameDef ^. #worldDef % #gravity
+        gravity = B2.Vec2 (double2Float $ g ^. #x) (double2Float $ g ^. #y)
+    defaultWorldDef <&> #gravity .~ gravity
+
 createAppState' ::
     ( ConfigurationE :> es,
       DBE :> es,
@@ -103,16 +112,17 @@ createAppState' ::
     Options -> Eff es (Maybe AppState)
 createAppState' opts = do
     mConf <- readConfigFile (cfgpath opts)
-    mWinRndDM <- createWindowRendererDisplayMode' "Game" opts mConf
-    forM mWinRndDM $ \(win, rnd, dm, conf) -> do
+    mCmpts <- createAppStateComponents' "Game" opts mConf
+    forM mCmpts $ \(win, rnd, dm, conf, gameDef) -> do
         evt <- createEventHolder
         (f, uf, ctx) <- createNK rnd
-        worldDef <- defaultWorldDef <&> #gravity .~ B2.Vec2 0 10
+        worldDef <- createWorldDef gameDef
         w <- createWorld worldDef
         db <- createDB_ $ cfgDatabasePath conf
         return $
             AppState {
                 asConfiguration = conf,
+                asGameDef = gameDef,
                 asWindow = win,
                 asRenderer = rnd,
                 asDisplayMode = dm,
@@ -173,22 +183,38 @@ updateAppState' = do
 
 --
 
-createWindowRendererDisplayMode' ::
-    (VideoE :> es) =>
+readGameDef' :: (ConfigurationE :> es) => FilePath -> Eff es (Maybe GameDef)
+readGameDef' path = do
+    mGameDef <- readGameDefBS path
+    case mGameDef of
+        Just gameDef -> return $ Just gameDef
+        Nothing -> do
+            mGameDef' <- readGameDefYAML path
+            case mGameDef' of
+                Just gameDef -> return $ Just gameDef
+                Nothing -> return Nothing
+
+createAppStateComponents' ::
+    (ConfigurationE :> es, VideoE :> es) =>
     String ->
     Options ->
     Maybe Configuration ->
-    Eff es (Maybe (Window, Renderer, DisplayMode, Configuration))
-createWindowRendererDisplayMode' title opts mConf = do
+    Eff es (Maybe (Window, Renderer, DisplayMode, Configuration, GameDef))
+createAppStateComponents' title opts mConf = do
     case mConf of
         Just conf -> do
-            mWinRnd <- createWindowAndRenderer title 960 540 (not $ windowed opts)
-            maybe
-                (return Nothing)
-                ( \(win, rnd) -> do
-                    getCurrentDisplayMode >>= mapM (\dm -> return (win, rnd, dm, conf))
-                )
-                mWinRnd
+            mGameDef <- readGameDef' $ T.unpack $ cfgGameDefPath conf
+            case mGameDef of
+                Just gameDef -> do
+                    mWinRnd <- createWindowAndRenderer title 960 540 (not $ windowed opts)
+                    maybe
+                        (return Nothing)
+                        ( \(win, rnd) -> do
+                            getCurrentDisplayMode
+                                >>= mapM (\dm -> return (win, rnd, dm, conf, gameDef))
+                        )
+                        mWinRnd
+                Nothing -> return Nothing
         Nothing -> return Nothing
 
 createNK ::

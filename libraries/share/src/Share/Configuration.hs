@@ -11,19 +11,22 @@ import Data.Text (Text)
 import Data.YAML
 import System.IO.Error (isDoesNotExistError)
 
-newtype Configuration = Configuration {
-    cfgDatabasePath :: Text
+data Configuration = Configuration {
+    cfgDatabasePath :: Text,
+    cfgGameDefPath :: Text
 }
 
 instance FromYAML Configuration where
     parseYAML = withMap "Configuration" $ \m ->
         Configuration
-            <$> m .: "database-path" .!= ""
+            <$> m .:? "database-path" .!= ""
+            <*> m .:? "game-def-path" .!= ""
 
 instance ToYAML Configuration where
-    toYAML (Configuration d) =
+    toYAML (Configuration d p) =
         mapping
-            [ "database-path" .= d
+            [ "database-path" .= d,
+              "game-def-path" .= p
             ]
 
 myReadFile :: FilePath -> IO (Maybe String)

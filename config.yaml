@@ -1,1 +1,2 @@
 database-path: assets/gamedb.sql
+game-def-path: assets/GameDef.bin
