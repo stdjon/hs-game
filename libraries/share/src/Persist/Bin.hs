@@ -19,6 +19,8 @@ import Control.Exception (catch)
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as B
 import qualified Data.Persist as P
+import qualified Data.Map as M
+import qualified Data.Text as T
 import Data.YAML
 import GHC.Generics (Generic)
 import Optics.Core ((^.))
@@ -36,8 +38,24 @@ data WorldDef = WorldDef {
 }
     deriving (Eq, Generic, P.Persist, Show)
 
+data BodyDef = BodyDef {
+    _type :: Int,
+    _position :: Vec2,
+    _rotation :: Double
+}
+    deriving (Eq, Generic, P.Persist, Show)
+
+data ShapeDef = ShapeDef {
+    _type :: Int,
+    _position :: Vec2,
+    _rotation :: Double
+}
+    deriving (Eq, Generic, P.Persist, Show)
+
 data GameDef = GameDef {
-    _worldDef :: WorldDef
+    _worldDef :: WorldDef,
+    _bodyDefs :: M.Map T.Text BodyDef,
+    _shapeDefs :: M.Map T.Text ShapeDef
 }
     deriving (Eq, Generic, P.Persist, Show)
 
@@ -45,6 +63,8 @@ data GameDef = GameDef {
 
 makeCustomFieldLabels ''Vec2
 makeCustomFieldLabels ''WorldDef
+makeCustomFieldLabels ''BodyDef
+makeCustomFieldLabels ''ShapeDef
 makeCustomFieldLabels ''GameDef
 
 instance FromYAML Vec2 where
@@ -71,14 +91,46 @@ instance ToYAML WorldDef where
               "maximumSpeed" .= (w ^. #maximumSpeed)
             ]
 
+instance FromYAML BodyDef where
+    parseYAML = withMap "BodyDef" $ \w ->
+        BodyDef
+            <$> w .: "type"
+            <*> w .: "position"
+            <*> w .: "rotation"
+instance ToYAML BodyDef where
+    toYAML w =
+        mapping
+            [ "type" .= (w ^. #type),
+              "position" .= (w ^. #position),
+              "rotation" .= (w ^. #rotation)
+            ]
+
+instance FromYAML ShapeDef where
+    parseYAML = withMap "ShapeDef" $ \w ->
+        ShapeDef
+            <$> w .: "type"
+            <*> w .: "position"
+            <*> w .: "rotation"
+instance ToYAML ShapeDef where
+    toYAML w =
+        mapping
+            [ "type" .= (w ^. #type),
+              "position" .= (w ^. #position),
+              "rotation" .= (w ^. #rotation)
+            ]
+
 instance FromYAML GameDef where
     parseYAML = withMap "GameDef" $ \w ->
         GameDef
             <$> w .: "worldDef"
+            <*> w .: "bodyDefs"
+            <*> w .: "shapeDefs"
 instance ToYAML GameDef where
     toYAML w =
         mapping
-            [ "worldDef" .= (w ^. #worldDef)
+            [ "worldDef" .= (w ^. #worldDef),
+              "bodyDefs" .= (w ^. #bodyDefs),
+              "shapeDefs" .= (w ^. #shapeDefs)
             ]
 
 --

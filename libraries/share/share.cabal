@@ -59,6 +59,7 @@ common depends
         HsYAML ^>= 0.2.1.6,
         binary ^>= 0.8.9.3,
         bytestring ^>= 0.12.2.0,
+        containers ^>= 0.7,
         monad-logger ^>= 0.3.42,
         mtl ^>= 2.3.1,
         persist ^>= 1.0.0.0,

@@ -1,3 +1,11 @@
+bodyDefs:
+  test1:
+    position:
+      x: 0.0
+      y: 0.0
+    rotation: 0.0
+    type: 0
+shapeDefs: {}
 worldDef:
   gravity:
     x: 0.0
