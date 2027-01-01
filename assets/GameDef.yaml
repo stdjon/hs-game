@@ -9,5 +9,5 @@ shapeDefs: {}
 worldDef:
   gravity:
     x: 0.0
-    y: 10.0
+    y: 9.80665
   maximumSpeed: 400.0

@@ -65,6 +65,7 @@ common depends
         effectful-core >= 2.7.1 && < 2.8,
         effectful-th >= 1.0.0.4 && < 1.0.1,
         extra >= 1.8.1 && < 1.9,
+        filepath ^>= 1.5.5.0,
         linear >= 1.23.3 && < 1.24,
         loop ^>= 0.3.0,
         monad-logger ^>= 0.3.42,

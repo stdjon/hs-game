@@ -35,6 +35,7 @@ import Effectful.Dispatch.Dynamic
 import Effectful.State.Static.Shared (State, get, gets)
 import GHC.Float (double2Float)
 import Optics.Core ((%), (.~), (<&>), (^.))
+import System.FilePath (takeExtension)
 
 --
 
@@ -185,14 +186,16 @@ updateAppState' = do
 
 readGameDef' :: (ConfigurationE :> es) => FilePath -> Eff es (Maybe GameDef)
 readGameDef' path = do
-    mGameDef <- readGameDefBS path
-    case mGameDef of
-        Just gameDef -> return $ Just gameDef
-        Nothing -> do
-            mGameDef' <- readGameDefYAML path
-            case mGameDef' of
-                Just gameDef -> return $ Just gameDef
-                Nothing -> return Nothing
+    case takeExtension path of
+        ".bin" -> loadFile readGameDefBS
+        ".yaml" -> loadFile readGameDefYAML
+        _ -> return Nothing
+  where
+    loadFile f = do
+        mGameDef <- f path
+        case mGameDef of
+            Just gameDef -> return $ Just gameDef
+            Nothing -> return Nothing
 
 createAppStateComponents' ::
     (ConfigurationE :> es, VideoE :> es) =>
